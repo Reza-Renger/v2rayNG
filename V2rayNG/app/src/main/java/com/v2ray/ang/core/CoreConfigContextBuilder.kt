@@ -11,6 +11,7 @@ import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.handler.TwoStageManager
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 
@@ -28,8 +29,10 @@ object CoreConfigContextBuilder {
      *
      * Null is returned only when the selected profile cannot be loaded.
      */
-    fun build(context: Context, guid: String): CoreConfigContext? {
+    fun build(context: Context, guid: String, twoStage: Boolean = false): CoreConfigContext? {
         val config = MmkvManager.decodeServerConfig(guid) ?: return null
+
+        val firstStage = if (twoStage) TwoStageManager.requireFirst(guid, config) else null
 
         // CUSTOM: return immediately — CoreConfigManager handles this path on its own.
         if (config.configType == EConfigType.CUSTOM) {
@@ -37,7 +40,16 @@ object CoreConfigContextBuilder {
         }
 
         // Step 1: Resolve the main outbound (always tag = TAG_PROXY).
-        val primaryResolvedOutbound = resolveOutbound(AppConfig.TAG_PROXY, ProfileEntry(guid, config)) ?: run {
+        val primaryResolvedOutbound = firstStage?.let { first ->
+            // Chain order is exit first, then the hop it is dialed through.
+            CoreConfigContext.ResolvedOutbound(
+                tag = AppConfig.TAG_PROXY,
+                entry = ProfileEntry(guid, config),
+                resolvedEntries = listOf(ProfileEntry(guid, config), first),
+                resolvedType = CoreResolvedType.PROXYCHAIN,
+                requireAllHops = true,
+            )
+        } ?: resolveOutbound(AppConfig.TAG_PROXY, ProfileEntry(guid, config)) ?: run {
             LogUtil.e(AppConfig.TAG, "Failed to resolve main outbound for '${config.remarks}'")
             return null
         }

@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.dto.SubscriptionUpdateMessage
 import com.v2ray.ang.dto.TestServiceMessage
+import com.v2ray.ang.dto.TrafficSnapshot
 import com.v2ray.ang.service.CoreTestService
 import com.v2ray.ang.service.SubscriptionUpdateService
 import com.v2ray.ang.util.LogUtil
@@ -69,6 +70,11 @@ object MessageHelper {
      */
     fun sendMsg2UI(ctx: Context, what: Int, content: Serializable, requestId: String? = null) {
         sendMsg(ctx, AppConfig.BROADCAST_ACTION_ACTIVITY, what, content, requestId)
+    }
+
+    /** Traffic has its own action, so the widget is not woken up for every sample. */
+    fun sendTraffic2UI(ctx: Context, snapshot: TrafficSnapshot) {
+        sendMsg(ctx, AppConfig.BROADCAST_ACTION_TRAFFIC, 0, snapshot)
     }
 
     /**

@@ -258,10 +258,7 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".ui.mobile.CheckUpdateActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.tv.updates.TvCheckUpdateActivity"
+            android:name=".ui.mobile.ToolsActivity"
             android:exported="false" />
         <activity
             android:name=".ui.mobile.BackupActivity"

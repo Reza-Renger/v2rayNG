@@ -1,0 +1,336 @@
+"""Drives gorbeNG on an emulator: imports two servers, connects, chains them and takes screenshots.
+
+The two servers are SOCKS5 proxies in this script. The emulator reaches this machine as 10.0.2.2.
+"""
+import os
+import re
+import socket
+import struct
+import subprocess
+import sys
+import threading
+import time
+import xml.etree.ElementTree as ET
+
+APP = "com.gorbeng.app"
+OUT = "ui-test"
+HOST = "10.0.2.2"
+FIRST, SECOND = 10801, 10802
+seen = {FIRST: [], SECOND: []}
+failures = []
+
+
+def receive(sock, count):
+    data = b""
+    while len(data) < count:
+        part = sock.recv(count - len(data))
+        if not part:
+            raise OSError("closed")
+        data += part
+    return data
+
+
+def pipe(source, target):
+    try:
+        while data := source.recv(65536):
+            target.sendall(data)
+    except OSError:
+        pass
+    finally:
+        for sock in (source, target):
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+
+def serve_client(client, port):
+    try:
+        _, methods = receive(client, 2)
+        receive(client, methods)
+        client.sendall(b"\x05\x00")
+        _, command, _, kind = receive(client, 4)
+        if kind == 1:
+            host = socket.inet_ntoa(receive(client, 4))
+        elif kind == 3:
+            host = receive(client, receive(client, 1)[0]).decode()
+        else:
+            host = socket.inet_ntop(socket.AF_INET6, receive(client, 16))
+        target_port = struct.unpack(">H", receive(client, 2))[0]
+        if command != 1:
+            client.sendall(b"\x05\x07\x00\x01" + bytes(6))
+            client.close()
+            return
+        seen[port].append((host, target_port))
+        remote = socket.create_connection(("127.0.0.1" if host == HOST else host, target_port), 10)
+        remote.settimeout(None)
+        client.sendall(b"\x05\x00\x00\x01" + bytes(6))
+        threading.Thread(target=pipe, args=(remote, client), daemon=True).start()
+        pipe(client, remote)
+    except OSError:
+        client.close()
+
+
+def serve(port):
+    server = socket.create_server(("0.0.0.0", port), backlog=128)
+    while True:
+        client, _ = server.accept()
+        threading.Thread(target=serve_client, args=(client, port), daemon=True).start()
+
+
+def adb(*args, binary=False, timeout=60):
+    result = subprocess.run(["adb", *args], capture_output=True, timeout=timeout)
+    return result.stdout if binary else result.stdout.decode("utf-8", "replace")
+
+
+def shell(command):
+    return adb("shell", command)
+
+
+def nodes():
+    for _ in range(4):
+        shell("rm -f /sdcard/ui.xml; uiautomator dump /sdcard/ui.xml")
+        text = shell("cat /sdcard/ui.xml")
+        start = text.find("<?xml")
+        if start >= 0:
+            try:
+                return list(ET.fromstring(text[start:].strip().encode()).iter("node"))
+            except ET.ParseError:
+                pass
+        time.sleep(1)
+    return []
+
+
+def label(node):
+    return node.get("text") or node.get("content-desc") or ""
+
+
+def center(node):
+    left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+    return (left + right) // 2, (top + bottom) // 2
+
+
+def find(text, partial=False):
+    found = nodes()
+    for node in found:
+        if label(node) == text:
+            return node
+    if partial:
+        for node in found:
+            if text in label(node):
+                return node
+    return None
+
+
+def wait(text, seconds=20, partial=False):
+    end = time.time() + seconds
+    while time.time() < end:
+        node = find(text, partial)
+        if node is not None:
+            return node
+        time.sleep(1)
+    visible = [label(n) for n in nodes() if label(n)]
+    raise AssertionError(f"'{text}' is not on the screen. Visible: {visible[:40]}")
+
+
+def press(node):
+    x, y = center(node)
+    shell(f"input tap {x} {y}")
+    time.sleep(1.5)
+
+
+def tap(text, seconds=20, partial=False):
+    press(wait(text, seconds, partial))
+
+
+def screenshot(name):
+    from PIL import Image
+    path = f"{OUT}/{name}.png"
+    with open(path, "wb") as file:
+        file.write(adb("exec-out", "screencap", "-p", binary=True))
+    image = Image.open(path).convert("RGB")
+    image.thumbnail((540, 1200))
+    image.save(f"{OUT}/{name}.jpg", quality=80)
+    os.remove(path)
+
+
+def step(name, action):
+    print(f"== {name}", flush=True)
+    try:
+        action()
+        print("   passed", flush=True)
+        return True
+    except Exception as error:  # every failure has to reach the summary
+        failures.append(f"{name}: {error}")
+        print(f"::error::UI test: {name}: {error}", flush=True)
+        try:
+            screenshot("failed-" + re.sub(r"\W+", "-", name))
+        except Exception:
+            pass
+        return False
+
+
+def open_app():
+    shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
+    time.sleep(4)
+
+
+def import_server(port, name):
+    link = f"socks://Og==@{HOST}:{port}#{name}"
+    shell(f"am start -n {APP}/com.v2ray.ang.ui.UrlSchemeActivity -a android.intent.action.SEND "
+          f"-t text/plain --es android.intent.extra.TEXT '{link}'")
+    time.sleep(4)
+
+
+def import_servers():
+    import_server(FIRST, "Germany-First")
+    import_server(SECOND, "Finland-Second")
+    open_app()
+    wait("Germany-First", 30)
+
+
+def connect():
+    tap("Connect")
+    wait("Connected", 60)
+    if not seen[FIRST]:
+        raise AssertionError("no traffic reached the selected server")
+
+
+def two_stage():
+    switch = next((n for n in nodes() if n.get("checkable") == "true"), None)
+    if switch is None:
+        raise AssertionError("the two-stage switch is missing")
+    press(switch)
+    wait("Choose the second server")
+    screenshot("picker")
+    if find("Germany-First") is not None:
+        raise AssertionError("the first server is offered as the second one")
+    before = len(seen[SECOND])
+    tap("Finland-Second")
+    # Both test servers share one address on purpose, which has to raise the warning.
+    tap("OK")
+    wait("Stage 1", 20)
+    first_top = center(wait("Germany-First"))[1]
+    second_top = center(wait("Finland-Second"))[1]
+    if first_top >= second_top:
+        raise AssertionError("the two stages are in the wrong order")
+    end = time.time() + 60
+    while (HOST, SECOND) not in seen[FIRST]:
+        if time.time() > end:
+            raise AssertionError("the second server was not reached through the first one")
+        time.sleep(1)
+    wait("Connected", 60)
+    if len(seen[SECOND]) == before:
+        raise AssertionError("no traffic reached the second server")
+
+
+def chain_is_strict():
+    """Back to one server: the one that was used before the second stage was added."""
+    press(next(n for n in nodes() if n.get("checkable") == "true"))
+    wait("Server", 20)
+    if find("Finland-Second") is not None:
+        raise AssertionError("turning off did not go back to the first server")
+
+
+def disconnect():
+    wait("Disconnect", 30)
+    tap("Disconnect")
+    wait("Not connected", 30)
+
+
+def search():
+    tap("Servers")
+    wait("Finland-Second")
+    screenshot("servers")
+    press(next(n for n in nodes() if "earch" in label(n)))
+    shell("input text 'socks%sfinland'")
+    end = time.time() + 15
+    while find("Germany-First") is not None:
+        if time.time() > end:
+            raise AssertionError("the list is not filtered")
+        time.sleep(1)
+    wait("Finland-Second")
+    shell("input keyevent BACK")
+    time.sleep(1)
+    shell("input keyevent BACK")
+    time.sleep(1)
+
+
+def pages():
+    open_app()
+    tap("Subscriptions")
+    wait("Add and get servers")
+    screenshot("subscriptions")
+    tap("Settings")
+    wait("Appearance")
+    screenshot("settings")
+    tap("Tools", partial=True)
+    wait("Speed test")
+    screenshot("tools")
+    shell("input keyevent BACK")
+    time.sleep(1)
+
+
+def themes():
+    for theme in ("Dark", "AMOLED"):
+        tap("Settings")
+        tap(theme)
+        tap("Home")
+        screenshot(f"home-{theme.lower()}")
+    tap("Settings")
+    tap("Light")
+
+
+def persian():
+    shell(f"cmd locale set-app-locales {APP} --locales fa")
+    time.sleep(4)
+    open_app()
+    tap("\u062E\u0627\u0646\u0647")
+    screenshot("home-persian")
+    tap("\u062A\u0646\u0638\u06CC\u0645\u0627\u062A")
+    screenshot("settings-persian")
+
+
+def no_crash():
+    crashes = adb("logcat", "-b", "crash", "-d")
+    if APP in crashes:
+        lines = [line for line in crashes.splitlines() if "Exception" in line or "Error" in line]
+        raise AssertionError("the app crashed: " + " | ".join(lines[:3]))
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    for port in seen:
+        threading.Thread(target=serve, args=(port,), daemon=True).start()
+    shell(f"pm grant {APP} android.permission.POST_NOTIFICATIONS")
+    shell(f"appops set {APP} ACTIVATE_VPN allow")
+
+    def first_start():
+        open_app()
+        wait("Home", 60)
+        screenshot("home-empty")
+
+    if step("first start", first_start):
+        if step("import", import_servers):
+            if step("connect", connect):
+                time.sleep(5)
+                screenshot("home-connected")
+                if step("two-stage connection", two_stage):
+                    screenshot("home-two-stage")
+                    step("turn two-stage off", chain_is_strict)
+                step("disconnect", disconnect)
+            step("search", search)
+        step("pages", pages)
+        step("themes", themes)
+        step("persian", persian)
+    step("no crash", no_crash)
+    with open(f"{OUT}/logcat.txt", "w", encoding="utf-8") as file:
+        file.write("\n".join(adb("logcat", "-d").splitlines()[-4000:]))
+    with open(f"{OUT}/summary.md", "w", encoding="utf-8") as file:
+        file.write("### UI test on the emulator\n\n")
+        file.write("\n".join(f"- FAILED {item}" for item in failures) or "All steps passed.")
+        file.write("\n")
+    sys.exit(1 if failures else 0)
+
+
+main()

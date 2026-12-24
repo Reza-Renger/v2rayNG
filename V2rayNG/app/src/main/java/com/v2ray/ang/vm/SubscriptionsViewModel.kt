@@ -14,6 +14,7 @@ import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.handler.SubscriptionQuickAdd
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.QRCodeDecoder
 import com.v2ray.ang.util.Utils
@@ -132,11 +133,40 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
         }
     }
 
-    fun updateSubscriptionsOnly(subId: String? = null) {
+    /** Adds the pasted link, or the one on the clipboard when [text] is empty, and fetches it. */
+    fun quickAdd(text: String, onAdded: () -> Unit) {
+        val link = SubscriptionQuickAdd.findLink(text.ifBlank { Utils.getClipboard(app) })
+        if (link == null) {
+            toastError(R.string.gb_sub_no_link)
+            return
+        }
+        launchLoading {
+            try {
+                val added = withContext(Dispatchers.IO) { SubscriptionQuickAdd.add(link) }
+                reload()
+                onAdded()
+                if (added.configCount > 0) {
+                    toastSuccess(getString(R.string.gb_sub_ready, added.name, added.configCount))
+                } else {
+                    toastError(getString(R.string.gb_sub_fetch_failed, added.name))
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to add subscription", e)
+                toastError(R.string.toast_failure)
+            }
+        }
+    }
+
+    fun updateSubscriptionsOnly(subId: String? = null, onUpdated: () -> Unit = {}) {
         SubscriptionUpdateViewModel(app).updateSubscriptionsOnly(
             subId = subId,
             onLoadingStateChanged = { loading -> setLoading(loading) },
-            onUpdated = { reload() }
+            onUpdated = {
+                reload()
+                onUpdated()
+            }
         )
     }
 }

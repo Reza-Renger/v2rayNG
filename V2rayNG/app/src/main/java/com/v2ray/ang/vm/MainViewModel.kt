@@ -20,6 +20,7 @@ import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.LocateTarget
 import com.v2ray.ang.dto.RealPingResult
 import com.v2ray.ang.dto.TestServiceMessage
+import com.v2ray.ang.dto.TrafficSnapshot
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.dto.entities.ServerAffiliationInfo
 import com.v2ray.ang.dto.entities.ServersCache
@@ -32,16 +33,20 @@ import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.handler.SubscriptionQuickAdd
 import com.v2ray.ang.handler.SubscriptionUpdater
+import com.v2ray.ang.handler.TwoStageManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainServiceEvent
 import com.v2ray.ang.ui.mobile.main.MainStatus
 import com.v2ray.ang.ui.mobile.main.MainTestRequests
 import com.v2ray.ang.ui.mobile.main.MainUiState
+import com.v2ray.ang.ui.mobile.main.TrafficUiState
 import com.v2ray.ang.ui.mobile.main.component.ServerGroupUiState
 import com.v2ray.ang.ui.mobile.main.component.ServerRowUiModel
 import com.v2ray.ang.ui.mobile.main.component.buildServerRowUiModel
+import com.v2ray.ang.ui.mobile.main.component.matchesAllWords
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
@@ -114,6 +119,11 @@ class MainViewModel(
         override fun onReceive(context: Context?, intent: Intent?) {
             val safeIntent = intent ?: return
             val requestId = safeIntent.getStringExtra(MessageHelper.EXTRA_REQUEST_ID).orEmpty()
+            if (safeIntent.action == AppConfig.BROADCAST_ACTION_TRAFFIC) {
+                safeIntent.serializable<TrafficSnapshot>("content")
+                    ?.let { mainServiceEventChannel.trySend(MainServiceEvent.Traffic(it)) }
+                return
+            }
             val event = when (safeIntent.getIntExtra("key", 0)) {
                 AppConfig.MSG_STATE_RUNNING -> MainServiceEvent.StateRunning
                 AppConfig.MSG_STATE_NOT_RUNNING -> MainServiceEvent.StateNotRunning
@@ -156,7 +166,9 @@ class MainViewModel(
             ContextCompat.registerReceiver(
                 app,
                 serviceReceiver,
-                IntentFilter(AppConfig.BROADCAST_ACTION_ACTIVITY),
+                IntentFilter(AppConfig.BROADCAST_ACTION_ACTIVITY).apply {
+                    addAction(AppConfig.BROADCAST_ACTION_TRAFFIC)
+                },
                 Utils.receiverFlags()
             )
             MessageHelper.sendMsg2Service(app, AppConfig.MSG_REGISTER_CLIENT, "")
@@ -190,6 +202,15 @@ class MainViewModel(
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
+
+    private val _traffic = MutableStateFlow(TrafficUiState())
+    val traffic: StateFlow<TrafficUiState> = _traffic.asStateFlow()
+
+    /** Every server of every group, for the dashboard and the pickers. */
+    private val _allServers = MutableStateFlow<List<ServerRowUiModel>>(emptyList())
+    internal val allServers: StateFlow<List<ServerRowUiModel>> = _allServers.asStateFlow()
+    private var allServersJob: Job? = null
+    private var startTimeoutJob: Job? = null
 
     // ---------- Keyword filtering ----------
     private var filterJob: Job? = null
@@ -252,7 +273,17 @@ class MainViewModel(
             MainServiceEvent.StateStopSuccess -> updateRunningState(false)
             is MainServiceEvent.MeasureDelayResult -> {
                 if (!uiState.value.isRunning) return
-                _uiState.update { it.copy(isTesting = false, status = MainStatus.ConnectionTest(event.result)) }
+                _uiState.update {
+                    it.copy(
+                        isTesting = false,
+                        status = MainStatus.ConnectionTest(event.result),
+                        // The address arrives in a second message; keep the known one until then.
+                        lastConnection = event.result.copy(
+                            country = event.result.country ?: it.lastConnection?.country,
+                            ipAddress = event.result.ipAddress ?: it.lastConnection?.ipAddress,
+                        ),
+                    )
+                }
             }
 
             is MainServiceEvent.MeasureConfigSuccess -> {
@@ -286,6 +317,8 @@ class MainViewModel(
             MainServiceEvent.SubUpdateFinish -> {
                 setupGroupTab(forceRefresh = true)
             }
+
+            is MainServiceEvent.Traffic -> if (uiState.value.isRunning) _traffic.update { it.add(event.snapshot) }
         }
     }
 
@@ -314,6 +347,7 @@ class MainViewModel(
             drained
         }
         if (updates.isEmpty()) return
+        _allServers.update { applyTestDelayResultsToRows(it, updates) }
         if (testRequests.bulk?.id != request.id) return
         mutableServerGroupState(request.groupId).update { current ->
             current.copy(
@@ -419,6 +453,9 @@ class MainViewModel(
             is MainAction.ImportManually,
             MainAction.RestartService,
             MainAction.LocateSelectedServer,
+            is MainAction.EnableTwoStage,
+            is MainAction.SetFirstStage,
+            MainAction.DisableTwoStage,
             is MainAction.EditServer -> {
                 // Handled by Activity via its onAction lambda
             }
@@ -489,6 +526,7 @@ class MainViewModel(
         }
         return servers.filter { cache ->
             val profile = cache.profile
+            matchesAllWords("${profile.remarks} ${profile.server.orEmpty()} ${profile.configType.name}", keyword) ||
             profile.remarks.matchesPattern(regex, keyword) ||
                     profile.description.orEmpty().matchesPattern(regex, keyword) ||
                     profile.server.orEmpty().matchesPattern(regex, keyword) ||
@@ -581,6 +619,7 @@ class MainViewModel(
                     )
                 }
                 groups.forEach { mutableServerGroupState(it.id) }
+                refreshAllServers()
 
                 if (groups.isEmpty()) {
                     cacheMutex.withLock { groupDataCache.clear() }
@@ -617,6 +656,48 @@ class MainViewModel(
         }.also { setupGroupJob = it }
     }
 
+    private fun refreshAllServers() {
+        allServersJob?.cancel()
+        allServersJob = viewModelScope.launch(ioDispatcher) {
+            val rows = buildServerRows("", buildServersCache(getServerGuidList("")))
+            ensureActive()
+            _allServers.value = rows
+            val selected = getSelectServer()
+            if (rows.none { it.guid == selected }) {
+                rows.firstOrNull { !it.isNotice }?.let { updateSelectedGuid(it.guid) }
+            }
+            val twoStage = TwoStageManager.state()
+            _uiState.update { it.copy(twoStage = twoStage) }
+        }
+    }
+
+    // ---------- Two-stage connection ----------
+    fun enableTwoStage(secondGuid: String) {
+        val first = uiState.value.selectedGuid ?: return
+        TwoStageManager.enable(first, secondGuid)
+        _uiState.update { it.copy(selectedGuid = secondGuid, twoStage = TwoStageManager.state()) }
+    }
+
+    fun setFirstStage(guid: String) {
+        TwoStageManager.setFirst(guid)
+        _uiState.update { it.copy(twoStage = TwoStageManager.state()) }
+    }
+
+    fun disableTwoStage() {
+        TwoStageManager.disable()
+        _uiState.update { it.copy(selectedGuid = getSelectServer(), twoStage = TwoStageManager.state()) }
+    }
+
+    /** Shows "connecting" at once. A start that never reports back must not stay on screen. */
+    fun markStarting() {
+        _uiState.update { it.copy(isStarting = true, lastConnection = null) }
+        startTimeoutJob?.cancel()
+        startTimeoutJob = viewModelScope.launch {
+            delay(START_TIMEOUT_MS)
+            _uiState.update { it.copy(isStarting = false) }
+        }
+    }
+
     // ---------- Business actions (coroutine-based) ----------
     private fun importClipboardAsync() {
         try {
@@ -638,7 +719,31 @@ class MainViewModel(
         }
     }
 
+    private fun importSubscriptionLink(link: String) {
+        launchLoading {
+            try {
+                val added = withContext(ioDispatcher) { SubscriptionQuickAdd.add(link) }
+                setupGroupTab(forceRefresh = true)
+                if (added.configCount > 0) {
+                    toastSuccess(getString(R.string.gb_sub_ready, added.name, added.configCount))
+                } else {
+                    toastError(getString(R.string.gb_sub_fetch_failed, added.name))
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "Failed to add subscription", e)
+                toastError(R.string.toast_failure)
+            }
+        }
+    }
+
     private fun importBatchConfig(configText: String) {
+        val link = SubscriptionQuickAdd.findLink(configText)
+        if (link != null) {
+            importSubscriptionLink(link)
+            return
+        }
         launchLoading {
             withContext(ioDispatcher) {
                 try {
@@ -1018,6 +1123,7 @@ class MainViewModel(
         resetTestStatus()
         viewModelScope.launch(ioDispatcher) {
             cacheMutex.withLock { groupDataCache.clear() }
+            refreshAllServers()
             reloadAllGroups(_uiState.value.groups.map { it.id })
         }
     }
@@ -1047,8 +1153,12 @@ class MainViewModel(
     // ---------- Running state ----------
     private fun updateRunningState(running: Boolean, clearTestingText: Boolean = true) {
         if (!running || clearTestingText) testRequests.invalidateCurrent()
+        startTimeoutJob?.cancel()
+        if (!running) _traffic.value = TrafficUiState()
         _uiState.update { state ->
             state.copy(
+                isStarting = false,
+                lastConnection = if (running && !clearTestingText) state.lastConnection else null,
                 isRunning = running,
                 isTesting = testRequests.isTesting,
                 status = if (!clearTestingText && state.isRunning == running) state.status
@@ -1062,6 +1172,7 @@ class MainViewModel(
         preloadJob?.cancel()
         selectedGroupLoadJob?.cancel()
         reloadJob?.cancel()
+        allServersJob?.cancel()
         filterJob?.cancel()
         cancelAllPing()
         unregisterServiceReceiver()
@@ -1203,5 +1314,6 @@ class MainViewModel(
     private companion object {
         const val SEARCH_QUERY_KEY = "main_search_query"
         const val TEST_RESULT_FLUSH_INTERVAL_MS = 500L
+        const val START_TIMEOUT_MS = 15_000L
     }
 }

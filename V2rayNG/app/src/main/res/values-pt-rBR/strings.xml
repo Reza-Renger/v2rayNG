@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">v2rayNG</string>
+    <string name="app_name" translatable="false">gorbeNG</string>
     <string name="app_widget_name">Alternar</string>
     <string name="app_tile_name">Alternar</string>
     <string name="app_tile_first_use">Adicione um perfil no app antes de usar este recurso.</string>
@@ -14,7 +14,7 @@
     <string name="pull_down_to_refresh">Puxe para baixo para atualizar!</string>
 
     <!-- Notifications -->
-    <string name="notification_channel_service">Serviço do v2rayNG</string>
+    <string name="notification_channel_service">Serviço do gorbeNG</string>
     <string name="notification_channel_subscription_updates">Atualizações de assinaturas</string>
     <string name="notification_channel_connection_checks">Verificações de conexão</string>
     <string name="notification_action_stop_v2ray">Parar</string>
@@ -319,7 +319,6 @@
     <string name="title_translators">Tradutores</string>
     <string name="title_tg_channel">Canal do Telegram</string>
 
-    <string name="title_pref_promotion">Promoção</string>
 
     <string name="title_pref_auto_update_subscription">Atualizar assinaturas automaticamente</string>
     <string name="summary_pref_auto_update_subscription">Atualiza suas assinaturas automaticamente em intervalos definidos em segundo plano. Dependendo do dispositivo, este recurso pode nem sempre funcionar</string>
@@ -521,6 +520,7 @@
         <item>Seguir o sistema</item>
         <item>Claro</item>
         <item>Escuro</item>
+        <item>AMOLED</item>
     </string-array>
 
     <string name="routing_preset_china_whitelist">Lista de permissões da China</string>

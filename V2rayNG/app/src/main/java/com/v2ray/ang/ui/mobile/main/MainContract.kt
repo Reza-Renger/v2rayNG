@@ -5,7 +5,9 @@ import com.v2ray.ang.dto.ConnectionTestResult
 import com.v2ray.ang.dto.GroupMapItem
 import com.v2ray.ang.dto.LocateTarget
 import com.v2ray.ang.dto.RealPingResult
+import com.v2ray.ang.dto.TrafficSnapshot
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.handler.TwoStageManager
 import java.util.UUID
 
 /** Locale-neutral state formatted only when it reaches the main UI. */
@@ -31,8 +33,29 @@ data class MainUiState(
     val locateTarget: LocateTarget? = null,
     val confirmRemove: Boolean = false,
     val doubleColumnDisplay: Boolean = false,
-    val shareQRCodeBitmap: Bitmap? = null
+    val shareQRCodeBitmap: Bitmap? = null,
+    val twoStage: TwoStageManager.State = TwoStageManager.State(),
+    /** Set from the tap on Connect until the service answers. */
+    val isStarting: Boolean = false,
+    /** Result of the latest check of this session; null until a server has answered or failed. */
+    val lastConnection: ConnectionTestResult? = null,
 )
+
+data class TrafficSample(val up: Long, val down: Long)
+
+data class TrafficUiState(
+    val snapshot: TrafficSnapshot? = null,
+    val samples: List<TrafficSample> = emptyList(),
+) {
+    fun add(next: TrafficSnapshot): TrafficUiState {
+        val history = if (snapshot?.sessionStart == next.sessionStart) samples else emptyList()
+        return TrafficUiState(next, (history + TrafficSample(next.upSpeed, next.downSpeed)).takeLast(MAX_SAMPLES))
+    }
+
+    companion object {
+        const val MAX_SAMPLES = 30
+    }
+}
 
 /**
  * All possible user interaction intents
@@ -60,6 +83,9 @@ sealed interface MainAction {
 
     data class SelectGroup(val groupId: String) : MainAction
     data class SelectServer(val guid: String) : MainAction
+    data class EnableTwoStage(val secondGuid: String) : MainAction
+    data class SetFirstStage(val guid: String) : MainAction
+    data object DisableTwoStage : MainAction
     data class RemoveServer(val guid: String) : MainAction
     data class EditServer(val guid: String, val profile: ProfileItem) : MainAction
     data class Search(val query: String) : MainAction
@@ -91,6 +117,7 @@ sealed class MainServiceEvent {
     data class MeasureConfigFinish(val requestId: String) : MainServiceEvent()
     data class MeasureConfigCancelled(val requestId: String) : MainServiceEvent()
     data object SubUpdateFinish : MainServiceEvent()
+    data class Traffic(val snapshot: TrafficSnapshot) : MainServiceEvent()
 }
 
 /** Main-thread request ownership; a late reply must not complete a newer test. */

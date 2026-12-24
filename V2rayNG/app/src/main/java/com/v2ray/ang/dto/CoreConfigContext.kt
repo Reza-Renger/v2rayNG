@@ -17,6 +17,8 @@ data class CoreConfigContext(
         val entry: ProfileEntry,
         val resolvedEntries: List<ProfileEntry>,
         val resolvedType: CoreResolvedType,
+        /** Fail instead of continuing when one hop of the chain cannot be built. */
+        val requireAllHops: Boolean = false,
     )
 
     data class RoutingDomainRule(

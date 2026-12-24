@@ -1,0 +1,208 @@
+name: gorbeNG Android
+
+on:
+  push:
+    branches:
+      - gorbeng
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gorbeng-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    env:
+      NDK_VERSION: '30.0.16248370'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+          fetch-depth: '0'
+          persist-credentials: false
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.1 build-tools;37.0.0 platform-tools'
+
+      - name: Install NDK
+        run: |
+          echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --channel=0 --install "ndk;$NDK_VERSION"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+
+      - name: Read native library versions
+        run: |
+          if ! TAG=$(git -C AndroidLibXrayLite describe --tags --exact-match 2>/dev/null); then
+            echo "::error::AndroidLibXrayLite is not on a tagged release, so there is no matching libv2ray.aar"
+            exit 1
+          fi
+          echo "XRAY_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "HEV_REV=$(git -C hev-socks5-tunnel rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      - name: Cache libhevtun
+        id: hevtun
+        uses: actions/cache@v6
+        with:
+          path: libs
+          key: libhevtun-${{ runner.os }}-${{ env.NDK_VERSION }}-${{ env.HEV_REV }}-${{ hashFiles('compile-hevtun.sh') }}
+
+      - name: Build libhevtun
+        if: steps.hevtun.outputs.cache-hit != 'true'
+        run: bash compile-hevtun.sh
+
+      - name: Copy libhevtun
+        run: cp -r libs V2rayNG/app/
+
+      - name: Download the Xray library
+        uses: robinraju/release-downloader@v1.13
+        with:
+          repository: '2dust/AndroidLibXrayLite'
+          tag: ${{ env.XRAY_TAG }}
+          fileName: 'libv2ray.aar'
+          out-file-path: V2rayNG/app/libs/
+
+      - name: Set up Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Prepare the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          KEY="$RUNNER_TEMP/gorbeng.jks"
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode --ignore-garbage > "$KEY"
+            PASSWORD="$KEYSTORE_PASSWORD"
+          else
+            echo "::warning::No signing key in the repository secrets. This APK has a temporary key, so a later version can't be installed over it."
+            PASSWORD=$(openssl rand -hex 16)
+            echo "::add-mask::$PASSWORD"
+            keytool -genkeypair -keystore "$KEY" -storetype PKCS12 -storepass "$PASSWORD" -alias gorbeng \
+              -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=gorbeNG"
+          fi
+          keytool -list -keystore "$KEY" -storepass "$PASSWORD" -alias gorbeng > /dev/null \
+            || { echo "::error::The signing key can't be opened. Check KEYSTORE_BASE64 and KEYSTORE_PASSWORD."; exit 1; }
+          echo "SIGNING_FILE=$KEY" >> "$GITHUB_ENV"
+          echo "SIGNING_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Compile and run the tests
+        working-directory: V2rayNG
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew :app:testPlaystoreDebugUnitTest --continue --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Build the APK
+        working-directory: V2rayNG
+        run: |
+          set -o pipefail
+          ./gradlew :app:licenseFdroidReleaseReport
+          ./gradlew :app:assemblePlaystoreRelease \
+            "-PABI_FILTERS=arm64-v8a;armeabi-v7a;x86_64" \
+            -Pandroid.injected.signing.store.file="$SIGNING_FILE" \
+            -Pandroid.injected.signing.store.password="$SIGNING_PASSWORD" \
+            -Pandroid.injected.signing.key.alias=gorbeng \
+            -Pandroid.injected.signing.key.password="$SIGNING_PASSWORD" 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify app/build/outputs/apk/playstore/release/*arm64-v8a*.apk
+
+      - name: Show errors in the summary
+        if: failure()
+        run: |
+          {
+            echo '### Build errors'
+            echo '```'
+            grep -E '^e: |FAILED|error:|AssertionFailedError|What went wrong' -A1 "$RUNNER_TEMP/build.log" | head -60
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload the APK for phones
+        uses: actions/upload-artifact@v7
+        with:
+          name: gorbeNG-android-arm64
+          path: V2rayNG/app/build/outputs/apk/playstore/release/*arm64-v8a*.apk
+          if-no-files-found: error
+
+      - name: Upload the APK for old 32-bit phones
+        uses: actions/upload-artifact@v7
+        with:
+          name: gorbeNG-android-old-phones
+          path: V2rayNG/app/build/outputs/apk/playstore/release/*armeabi-v7a*.apk
+          if-no-files-found: error
+
+      - name: Upload the APK for the emulator test
+        uses: actions/upload-artifact@v7
+        with:
+          name: emulator-only
+          path: V2rayNG/app/build/outputs/apk/playstore/release/*x86_64*.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  ui-test:
+    name: Try it on an emulator
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download the APK
+        uses: actions/download-artifact@v8
+        with:
+          name: emulator-only
+          path: apk
+
+      - name: Allow hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Install Pillow
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet pillow
+
+      - name: Connect, chain two servers and take screenshots
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          script: |
+            adb install -r apk/*.apk
+            "$RUNNER_TEMP/venv/bin/python" .github/scripts/ui_test.py
+
+      - name: Summary
+        if: always()
+        run: cat ui-test/summary.md >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gorbeNG-android-screenshots
+          path: ui-test
+          if-no-files-found: ignore

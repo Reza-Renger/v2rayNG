@@ -8,17 +8,19 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Build
+import android.os.SystemClock
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.CoreServiceManager
+import com.v2ray.ang.dto.TrafficSnapshot
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.toSpeedString
+import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.helper.NotificationHelper
 import com.v2ray.ang.ui.mobile.main.MainActivity
-import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,29 +34,44 @@ object NotificationManager {
     private const val NOTIFICATION_PENDING_INTENT_STOP_V2RAY = 1
     private const val NOTIFICATION_PENDING_INTENT_RESTART_V2RAY = 2
     private const val NOTIFICATION_ICON_THRESHOLD = 3000
-    private const val QUERY_INTERVAL_MS = 3000L
+    private const val QUERY_INTERVAL_MS = 2000L
+    private const val MIN_QUERY_INTERVAL_MS = 1000L
+
+    /** Hops of a chain carry the same bytes as its exit and must not be counted again. */
+    private val chainHopTag = Regex("^${AppConfig.TAG_PROXY}-${AppConfig.TAG_PROXY}-\\d+$")
 
     private var lastQueryTime = 0L
     private var mBuilder: NotificationCompat.Builder? = null
     private var speedNotificationJob: Job? = null
     private var mNotificationManager: NotificationManager? = null
 
+    @Volatile
+    private var traffic: TrafficSnapshot? = null
+
     /**
      * Starts the speed notification.
      * @param currentConfig The current profile configuration.
      */
     fun startSpeedNotification() {
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) != true) return
         if (speedNotificationJob != null || CoreServiceManager.isRunning() == false) return
 
+        if (traffic == null) traffic = TrafficSnapshot(sessionStart = SystemClock.elapsedRealtime())
+        publishTraffic()
+        val showInNotification = MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED)
         var lastZeroSpeed = false
 
         speedNotificationJob = CoroutineScope(Dispatchers.IO).launch {
             while (isActive) {
-                lastZeroSpeed = updateSpeedNotificationOnce(lastZeroSpeed)
+                lastZeroSpeed = updateSpeedNotificationOnce(lastZeroSpeed, showInNotification)
                 delay(QUERY_INTERVAL_MS)
             }
         }
+    }
+
+    /** Sends the latest traffic of this session to the UI. */
+    fun publishTraffic() {
+        val service = getService() ?: return
+        traffic?.let { MessageHelper.sendTraffic2UI(service, it) }
     }
 
     /**
@@ -130,12 +147,13 @@ object NotificationManager {
      * Cancels the notification.
      */
     fun cancelNotification() {
+        speedNotificationJob?.cancel()
+        speedNotificationJob = null
+        traffic = null
         val service = getService() ?: return
         service.stopForeground(Service.STOP_FOREGROUND_REMOVE)
 
         mBuilder = null
-        speedNotificationJob?.cancel()
-        speedNotificationJob = null
         mNotificationManager = null
     }
 
@@ -146,7 +164,7 @@ object NotificationManager {
         speedNotificationJob?.let {
             it.cancel()
             speedNotificationJob = null
-            updateNotification("", 0, 0)
+            if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED)) updateNotification("", 0, 0)
         }
     }
 
@@ -225,16 +243,15 @@ object NotificationManager {
      * Updates the speed notification once.
      * Queries traffic stats, separates proxy and direct, and updates the notification.
      * @param lastZeroSpeed The previous zero speed state.
+     * @param showInNotification Whether the notification shows the speed too.
      * @return The current zero speed state.
      */
-    private fun updateSpeedNotificationOnce(lastZeroSpeed: Boolean): Boolean {
+    private fun updateSpeedNotificationOnce(lastZeroSpeed: Boolean, showInNotification: Boolean): Boolean {
         val queryTime = System.currentTimeMillis()
         val sinceLastQueryIn = (queryTime - lastQueryTime)
 
         // If the query interval is too short, skip this round to avoid excessive CPU usage
-        if (sinceLastQueryIn < QUERY_INTERVAL_MS) {
-            LogUtil.w(AppConfig.TAG, "Query interval too short: ${sinceLastQueryIn}ms, skipping")
-            lastQueryTime = queryTime
+        if (sinceLastQueryIn < MIN_QUERY_INTERVAL_MS) {
             return lastZeroSpeed
         }
         val sinceLastQueryInSeconds = sinceLastQueryIn / 1000.0
@@ -254,7 +271,7 @@ object NotificationManager {
                 }
 
                 // Accumulate stats for all proxy outbounds (including custom subscription tags)
-                stat.tag != AppConfig.TAG_BLOCKED -> {
+                stat.tag != AppConfig.TAG_BLOCKED && !chainHopTag.matches(stat.tag) -> {
                     when (stat.direction) {
                         AppConfig.UPLINK -> proxyUplink += stat.value
                         AppConfig.DOWNLINK -> proxyDownlink += stat.value
@@ -266,7 +283,17 @@ object NotificationManager {
         val proxyTotal = proxyUplink + proxyDownlink
         val directTotal = directUplink + directDownlink
         val zeroSpeed = proxyTotal + directTotal == 0L
-        if (!zeroSpeed || !lastZeroSpeed) {
+        // Only proxied traffic counts as VPN usage on the dashboard.
+        traffic = traffic?.let {
+            it.copy(
+                upSpeed = (proxyUplink / sinceLastQueryInSeconds).toLong(),
+                downSpeed = (proxyDownlink / sinceLastQueryInSeconds).toLong(),
+                upTotal = it.upTotal + proxyUplink,
+                downTotal = it.downTotal + proxyDownlink,
+            )
+        }
+        publishTraffic()
+        if (showInNotification && (!zeroSpeed || !lastZeroSpeed)) {
             val text = StringBuilder()
             appendSpeedString(
                 text, AppConfig.TAG_PROXY,

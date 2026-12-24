@@ -15,18 +15,20 @@ import com.v2ray.ang.core.LauncherManager
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.PermissionType
+import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.helper.QRCodeScanContract
 import com.v2ray.ang.ui.mobile.AboutActivity
 import com.v2ray.ang.ui.mobile.BackupActivity
-import com.v2ray.ang.ui.mobile.CheckUpdateActivity
 import com.v2ray.ang.ui.mobile.LogcatActivity
 import com.v2ray.ang.ui.mobile.PerAppProxyActivity
 import com.v2ray.ang.ui.mobile.RoutingSettingActivity
 import com.v2ray.ang.ui.mobile.SettingsActivity
+import com.v2ray.ang.ui.mobile.SubEditActivity
 import com.v2ray.ang.ui.mobile.SubSettingActivity
+import com.v2ray.ang.ui.mobile.ToolsActivity
 import com.v2ray.ang.ui.mobile.UserAssetActivity
 import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
 import com.v2ray.ang.ui.mobile.main.component.MainDestination
@@ -44,16 +46,17 @@ import com.v2ray.ang.ui.mobile.server.ServerTrojanActivity
 import com.v2ray.ang.ui.mobile.server.ServerVlessActivity
 import com.v2ray.ang.ui.mobile.server.ServerVmessActivity
 import com.v2ray.ang.ui.mobile.server.ServerWireguardActivity
-import com.v2ray.ang.util.Base64Util
 import com.v2ray.ang.util.LogUtil
-import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.MainViewModel
+import com.v2ray.ang.vm.SubscriptionsViewModel
 
 open class MainActivity : HelperBaseComponentActivity() {
 
     protected val mainViewModel: MainViewModel by viewModels {
         MainViewModel.Factory(application)
     }
+
+    private val subscriptionsViewModel: SubscriptionsViewModel by viewModels()
 
     private val qrScanner = registerForActivityResult(QRCodeScanContract()) { text ->
         if (text != null) mainViewModel.onAction(MainAction.ImportBatchConfig(text))
@@ -124,7 +127,9 @@ open class MainActivity : HelperBaseComponentActivity() {
         onAction: (MainAction) -> Unit,
         onNavigate: (MainDestination) -> Unit
     ) {
-        MainScreen(mainViewModel, onAction, onNavigate)
+        MainScreen(mainViewModel, subscriptionsViewModel, onAction, onNavigate) { subId ->
+            settingsActivityLauncher.launch(Intent(this, SubEditActivity::class.java).putExtra("subId", subId))
+        }
     }
 
     private fun handleMainAction(action: MainAction) {
@@ -143,6 +148,21 @@ open class MainActivity : HelperBaseComponentActivity() {
 
             is MainAction.SelectServer -> setSelectServer(action.guid)
             is MainAction.EditServer -> editServer(action.guid, action.profile)
+            is MainAction.EnableTwoStage -> {
+                mainViewModel.enableTwoStage(action.secondGuid)
+                LauncherManager.restartService(this)
+            }
+
+            is MainAction.SetFirstStage -> {
+                mainViewModel.setFirstStage(action.guid)
+                LauncherManager.restartService(this)
+            }
+
+            MainAction.DisableTwoStage -> {
+                mainViewModel.disableTwoStage()
+                LauncherManager.restartService(this)
+            }
+
             else -> mainViewModel.onAction(action)
         }
     }
@@ -155,16 +175,9 @@ open class MainActivity : HelperBaseComponentActivity() {
             MainDestination.UserAssets -> Intent(this, UserAssetActivity::class.java)
             MainDestination.Settings -> Intent(this, SettingsActivity::class.java)
             MainDestination.Logcat -> Intent(this, LogcatActivity::class.java)
-            MainDestination.CheckUpdate -> Intent(this, CheckUpdateActivity::class.java)
+            MainDestination.Tools -> Intent(this, ToolsActivity::class.java)
             MainDestination.BackupRestore -> Intent(this, BackupActivity::class.java)
             MainDestination.About -> Intent(this, AboutActivity::class.java)
-            MainDestination.Promotion -> {
-                Utils.openUri(
-                    this,
-                    "${Base64Util.decode(AppConfig.APP_PROMOTION_URL)}?t=${System.currentTimeMillis()}"
-                )
-                return
-            }
         }
         settingsActivityLauncher.launch(intent)
     }
@@ -201,6 +214,7 @@ open class MainActivity : HelperBaseComponentActivity() {
         ) {
             checkAndRequestPermission(PermissionType.ACCESS_LOCAL_NETWORK) {}
         }
+        mainViewModel.markStarting()
         LauncherManager.startService(this)
     }
 
@@ -265,8 +279,17 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun setSelectServer(guid: String) {
-        val selected = mainViewModel.uiState.value.selectedGuid
-        if (guid != selected) {
+        val state = mainViewModel.uiState.value
+        if (state.twoStage.enabled && guid == state.twoStage.firstGuid) {
+            toast(R.string.gb_chain_same_server)
+            return
+        }
+        val profile = mainViewModel.allServers.value.firstOrNull { it.guid == guid }?.profile
+        if (state.twoStage.enabled && profile?.configType?.isComplexType() == true) {
+            toast(R.string.gb_chain_unsupported)
+            return
+        }
+        if (guid != state.selectedGuid) {
             mainViewModel.updateSelectedGuid(guid)
             LauncherManager.restartService(this)
         }
