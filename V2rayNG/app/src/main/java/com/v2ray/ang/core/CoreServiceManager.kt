@@ -40,7 +40,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import libv2ray.CoreCallbackHandler
 import libv2ray.CoreController
 import libv2ray.ProcessFinder
@@ -65,11 +67,16 @@ object CoreServiceManager {
     var isBlocked = false
         private set
     private var unblockJob: Job? = null
+
+    /** The core of the last session, while it is still shutting down. */
+    @Volatile
+    private var stopJob: Job? = null
     private val launchLock = Any()
 
     /** Counts stops, so a launch that is still running then does not leave a core without a service. */
     @Volatile
     private var stopCount = 0
+    private const val STOP_TIMEOUT_MS = 3_000L
     private const val UNBLOCK_FIRST_RETRY_MS = 3_000L
     private const val UNBLOCK_MAX_RETRY_MS = 30_000L
 
@@ -99,12 +106,19 @@ object CoreServiceManager {
      */
     fun getRunningServerName() = currentConfig?.remarks.orEmpty()
 
+    /** Connecting right after disconnecting must not fail because the old core has not ended yet. */
+    fun awaitStopped() {
+        val job = stopJob ?: return
+        runBlocking { withTimeoutOrNull(STOP_TIMEOUT_MS) { job.join() } }
+    }
+
     /**
      * Refer to the official documentation for [registerReceiver](https://developer.android.com/reference/androidx/core/content/ContextCompat#registerReceiver(android.content.Context,android.content.BroadcastReceiver,android.content.IntentFilter,int):
      * `registerReceiver(Context, BroadcastReceiver, IntentFilter, int)`.
      * Starts the V2Ray core service.
      */
     fun startCoreLoop(vpnInterface: ParcelFileDescriptor?): Boolean {
+        awaitStopped()
         if (isRunning()) {
             LogUtil.w(AppConfig.TAG, "StartCore-Manager: Core already running")
             return false
@@ -230,7 +244,7 @@ object CoreServiceManager {
         currentVpnInterface = null
 
         if (isRunning()) {
-            CoroutineScope(Dispatchers.IO).launch {
+            stopJob = CoroutineScope(Dispatchers.IO).launch {
                 try {
                     coreController.stopLoop()
                 } catch (e: Exception) {

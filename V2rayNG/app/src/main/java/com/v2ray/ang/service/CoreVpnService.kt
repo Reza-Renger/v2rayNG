@@ -312,6 +312,7 @@ class CoreVpnService : VpnService(), ServiceControl {
         // Handle the VPN service's own package according to the mode
         if (bypassApps) apps.add(selfPackageName) else apps.remove(selfPackageName)
 
+        var allowedCount = 0
         apps.forEach {
             try {
                 if (bypassApps) {
@@ -320,11 +321,15 @@ class CoreVpnService : VpnService(), ServiceControl {
                 } else {
                     // In proxy mode, only allow the selected apps
                     builder.addAllowedApplication(it)
+                    allowedCount++
                 }
             } catch (e: PackageManager.NameNotFoundException) {
                 LogUtil.e(AppConfig.TAG, "StartCore-VPN: Failed to configure app", e)
             }
         }
+        // None of the chosen apps is installed any more. Without any rule Android sends every app through
+        // the VPN, this one included, and its own connection to the server must stay outside.
+        if (!bypassApps && allowedCount == 0) builder.addDisallowedApplication(selfPackageName)
     }
 
     /**

@@ -76,7 +76,7 @@ class BackupViewModel(application: Application) : BaseViewModel(application) {
     fun generateBackupFileName(appName: String): String {
         val dateFormatted = SimpleDateFormat(
             "yyyy-MM-dd-HH-mm-ss",
-            Locale.getDefault()
+            Locale.US // Persian digits in a file name cause trouble elsewhere
         ).format(System.currentTimeMillis())
         return "${appName}_${dateFormatted}.zip"
     }
