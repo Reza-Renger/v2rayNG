@@ -1,0 +1,612 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">gorbeNG</string>
+    <string name="app_widget_name">کئچید</string>
+    <string name="app_tile_name">کئچید</string>
+    <string name="app_tile_first_use">بو فونکسیانی ایستیفاده ائتمزدن اول تطبیقه پروفایل علاوه ائدین.</string>
+    <string name="navigation_drawer_open">ناویقاسیا منوسونو آچین</string>
+    <string name="navigation_drawer_close">ناویقاسیا منوسونو باغلایین</string>
+    <string name="migration_success">معلوماتلارین کؤچورولمه‌سی اوغورلا باشا چاتدی!</string>
+    <string name="action_stop_service">خیدمتی ساخلا</string>
+    <string name="action_ok">اولدو</string>
+    <string name="action_cancel">لغو ائت</string>
+    <string name="migration_fail">معلوماتلارین کؤچورولمه‌سی اوغورسوز اولدو!</string>
+    <string name="pull_down_to_refresh">یئنیله‌مک اوچون آشاغی چکین!</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_service">gorbeNG خیدمتی</string>
+    <string name="notification_channel_subscription_updates">ابونه‌لیک یئنیلنمه‌لری</string>
+    <string name="notification_channel_connection_checks">باغلانتی یوخلامالاری</string>
+    <string name="notification_action_stop_v2ray">دایاندیر</string>
+    <string name="toast_permission_denied">ایجازه رد ائدیلدی</string>
+    <string name="toast_permission_denied_notification">بیلدیریش ایجازه‌سی رد ائدیلدی</string>
+    <string name="notification_action_more">داها چوخو اوچون توخونون</string>
+    <string name="toast_services_start">خیدمت باشلادیلیر</string>
+    <string name="toast_services_stop">خیدمت دایاندیریلیر</string>
+    <string name="toast_services_success">خیدمت اوغورلا باشلادیلدی</string>
+    <string name="toast_services_failure">خیدمتی باشلاتماق اولمادی</string>
+
+    <!--ServerActivity-->
+    <string name="title_server">کونفیقوراسیا</string>
+    <string name="menu_item_add_config">کونفیقوراسیا علاوه ائت</string>
+    <string name="menu_item_save_config">کونفیقوراسیانی ساخلا</string>
+    <string name="menu_item_edit_config">کونفیقوراسیانی رئداکته ائت</string>
+    <string name="menu_item_del_config">کونفیقوراسیانی سیل</string>
+    <string name="menu_item_import_config_qrcode">QR کوددان ایدخال ائت</string>
+    <string name="menu_item_import_config_clipboard">موبادیله بوفئریندن ایدخال ائت</string>
+    <string name="menu_item_import_config_local">یئرلی فایلدان ایدخال ائت</string>
+    <string name="menu_item_import_config_policy_group">[سیاست قروپو] علاوه ائت</string>
+    <string name="menu_item_import_config_proxy_chain">[پروکسی زنجیری] علاوه ائت</string>
+    <string name="menu_item_import_config_manually_vmess">[VMess] علاوه ائت</string>
+    <string name="menu_item_import_config_manually_vless">[VLESS] علاوه ائت</string>
+    <string name="menu_item_import_config_manually_ss">[Shadowsocks] علاوه ائت</string>
+    <string name="menu_item_import_config_manually_socks">[SOCKS] علاوه ائت</string>
+    <string name="menu_item_import_config_manually_http">[HTTP] علاوه ائت</string>
+    <string name="menu_item_import_config_manually_trojan">[Trojan] علاوه ائت</string>
+    <string name="menu_item_import_config_manually_wireguard">[WireGuard] علاوه ائت</string>
+    <string name="menu_item_import_config_manually_hysteria2">[Hysteria2] علاوه ائت</string>
+    <string name="menu_item_import_config_manually_masque">[MASQUE] علاوه ائت</string>
+    <string name="confirm_delete_visible_profiles">حاضیردا گؤستریلن بوتون پروفایللری سیلمک ایسته‌دیگینیزه امینسینیز؟</string>
+    <string name="confirm_delete_duplicate_profiles">حاضیردا گؤستریلن بوتون تکرار پروفایللری سیلمک ایسته‌دیگینیزه امینسینیز؟</string>
+    <string name="confirm_delete_invalid_profiles">زحمت اولماسا اولجه پروفایللری سیناقدان کئچیرین. حاضیردا گؤستریلن بوتون یارارسیز پروفایللری سیلمک ایسته‌دیگینیزه امینسینیز؟</string>
+    <string name="confirm_delete_profile">بو پروفایلی سیلمک ایسته‌دیگینیزه امینسینیز؟</string>
+    <string name="confirm_delete_policy_group">بو سیاست قروپونو سیلمک ایسته‌دیگینیزه امینسینیز؟</string>
+    <string name="confirm_delete_proxy_chain_member">زنجیرین بو عوضوونو سیلمک ایسته‌دیگینیزه امینسینیز؟</string>
+    <string name="confirm_delete_routing_rule">بو مارشروتلاشدیرما قایداسینی سیلمک ایسته‌دیگینیزه امینسینیز؟</string>
+    <string name="confirm_delete_subscription_group">بو ابونه‌لیک قروپونو سیلمک ایسته‌دیگینیزه امینسینیز؟</string>
+    <string name="confirm_delete_asset_file">بو منبع فایلینی سیلمک ایسته‌دیگینیزه امینسینیز؟</string>
+    <string name="confirm_delete_asset_source">بو منبع منبعینی سیلمک ایسته‌دیگینیزه امینسینیز؟</string>
+    <string name="server_lab_remarks">قئیدلر</string>
+    <string name="server_lab_address">عونوان</string>
+    <string name="server_lab_port">پورت</string>
+    <string name="server_lab_id">id</string>
+    <string name="server_lab_alterid">alterId</string>
+    <string name="server_lab_security">تهلوکه‌سیزلیک</string>
+    <string name="server_lab_network">شبکه</string>
+    <string name="server_lab_more_function">نقلیات پروتوکولو</string>
+    <string name="server_lab_head_type">باشلیق نؤوعو</string>
+    <string name="server_lab_mode_type">gRPC رژیمی</string>
+    <string name="server_lab_request_host">هوست</string>
+    <string name="server_lab_request_host_http">http هوست</string>
+    <string name="server_lab_request_host_ws">ws هوست</string>
+    <string name="server_lab_request_host_httpupgrade">httpupgrade هوست</string>
+    <string name="server_lab_request_host_xhttp">xhttp هوست</string>
+    <string name="server_lab_request_host_h2">h2 هوست</string>
+    <string name="server_lab_request_host_quic">QUIC تهلوکه‌سیزلیگی</string>
+    <string name="server_lab_request_host_grpc">gRPC Authority</string>
+    <string name="server_lab_request_host_masque">MASQUE هوست</string>
+    <string name="server_lab_path">یول</string>
+    <string name="server_lab_path_ws">ws یولو</string>
+    <string name="server_lab_path_httpupgrade">httpupgrade یولو</string>
+    <string name="server_lab_path_xhttp">xhttp یولو</string>
+    <string name="server_lab_path_h2">h2 یولو</string>
+    <string name="server_lab_path_quic">QUIC آچاری</string>
+    <string name="server_lab_path_kcp">kcp seed</string>
+    <string name="server_lab_path_grpc">gRPC serviceName</string>
+    <string name="server_lab_path_masque">MASQUE یولو</string>
+    <string name="server_lab_stream_security" translatable="false">TLS</string>
+    <string name="server_lab_stream_fingerprint">بارماق ایزی</string>
+    <string name="server_lab_stream_alpn" translatable="false">ALPN</string>
+    <string name="server_lab_allow_insecure">allowInsecure</string>
+    <string name="server_lab_sni" translatable="false">SNI</string>
+    <string name="server_lab_address3">عونوان</string>
+    <string name="server_lab_port3">پورت</string>
+    <string name="server_lab_id3">شیفره</string>
+    <string name="server_lab_security3">تهلوکه‌سیزلیک</string>
+    <string name="server_lab_id4">شیفره (ایسته‌یه باغلی)</string>
+    <string name="server_lab_security4">ایستیفاده‌چی (ایسته‌یه باغلی)</string>
+    <string name="server_lab_encryption">شیفره‌له‌مه</string>
+    <string name="server_lab_flow">آخین</string>
+    <string name="server_lab_public_key">PublicKey</string>
+    <string name="server_lab_preshared_key">PreSharedKey (ایسته‌یه باغلی)</string>
+    <string name="server_lab_short_id">ShortId</string>
+    <string name="server_lab_spider_x" translatable="false">SpiderX</string>
+    <string name="server_lab_mldsa65_verify" translatable="false">mldsa65Verify</string>
+    <string name="server_lab_secret_key">SecretKey</string>
+    <string name="server_lab_reserved">Reserved (ایسته‌یه باغلی، ویرگولله آیریلمیش)</string>
+    <string name="server_lab_local_address">یئرلی عونوان (ایسته‌یه باغلی IPv4/IPv6, ویرگولله آیریلمیش)</string>
+    <string name="server_lab_local_address_hint">بوشدورسا، ایستاندارد اولاراق %1$s ایستیفاده اولونور. IPv6 عونوانلاری یالنیز IPv6 آکتیو اولدوقدا ایستیفاده ائدیلیر.</string>
+    <string name="server_lab_masque_warp_settings">WARP</string>
+    <string name="server_lab_masque_warp_private_key">WARP PrivateKey</string>
+    <string name="server_lab_masque_warp_public_key">WARP PublicKey</string>
+    <string name="server_lab_local_mtu">MTU (ایسته‌یه باغلی، ایستاندارد 1420)</string>
+    <string name="server_lab_remote_dns">remoteDNS (ایسته‌یه باغلی، ویرگولله آیریلمیش IPv4/IPv6)</string>
+    <string name="server_lab_remote_dns_hint">بوشدورسا، ایستاندارد اولاراق %1$s ایستیفاده اولونور. IPv6 عونوانلاری یالنیز IPv6 آکتیو اولدوقدا ایستیفاده ائدیلیر.</string>
+    <string name="server_lab_kcp_mtu">mKCP MTU (ایسته‌یه باغلی، ایستاندارد 1350)</string>
+    <string name="server_lab_kcp_tti">mKCP TTI (ایسته‌یه باغلی، ایستاندارد 50 ms)</string>
+    <string name="toast_success">اوغورلو</string>
+    <string name="toast_failure">اوغورسوز</string>
+    <string name="toast_none_data">الچاتان معلومات یوخدور</string>
+    <string name="toast_incorrect_protocol">یانلیش پروتوکول</string>
+    <string name="toast_decoding_failed">دئکودلاشدیرما اوغورسوز اولدو</string>
+    <string name="title_file_chooser">کونفیقوراسیا سئچین</string>
+    <string name="toast_require_file_manager">زحمت اولماسا فایل مودیرینی قوراشدیرین.</string>
+    <string name="server_customize_config">فردی کونفیقوراسیا</string>
+    <string name="toast_config_file_invalid">یانلیش کونفیقوراسیا</string>
+    <string name="server_lab_content">مضمون</string>
+    <string name="toast_none_data_clipboard">موبادیله بوفئرینده معلومات یوخدور</string>
+    <string name="toast_invalid_url">یانلیش URL</string>
+    <string name="toast_insecure_url_protocol">تهلوکه‌سیز اولمایان HTTP ابونه‌لیک URL-ایندن ایستیفاده ائتمه‌یین</string>
+    <string name="server_lab_need_inbound">گلن پورتون تنظیمله‌مه‌لره اویغون اولدوغوندان امین اولون</string>
+    <string name="toast_malformed_json">یانلیش کونفیقوراسیا.</string>
+    <string name="server_lab_request_host6">هوست (SNI) (ایسته‌یه باغلی)</string>
+    <string name="toast_action_not_allowed">فعالیته ایجازه وئریلمیر</string>
+    <string name="server_obfs_password">Obfs شیفره‌سی</string>
+    <string name="server_obfs_type">Obfs نؤوعو</string>
+    <string name="server_lab_min_packet_size">پاکتین مینیموم اؤلچوسو (ایسته‌یه باغلی، ایستاندارد 512)</string>
+    <string name="server_lab_max_packet_size">پاکتین ماکسیموم اؤلچوسو (ایسته‌یه باغلی، ایستاندارد 1200)</string>
+    <string name="server_lab_port_hop">پورت دییشمه‌سی (پورتو عوضله‌ییر)</string>
+    <string name="server_lab_port_hop_interval">پورت دییشمه تئزلیگی (ثانیه)</string>
+    <string name="server_lab_bandwidth_down">یوکله‌مه زولاق گئنیشلیگی (دستکله‌نن واحیدلر: k/m/g/t)</string>
+    <string name="server_lab_bandwidth_up">اؤتورمه زولاق گئنیشلیگی (دستکله‌نن واحیدلر: k/m/g/t)</string>
+    <string name="server_lab_xhttp_mode">XHTTP رژیمی</string>
+    <string name="server_lab_xhttp_extra">XHTTP علاوه خام JSON, فورمات: { XHTTPObject }</string>
+    <string name="server_lab_xdrive_service">xdrive خیدمتی</string>
+    <string name="server_lab_xdrive_remote_folder">xdrive اوزاق قوولوغو</string>
+    <string name="server_lab_xdrive_secrets">xdrive سیرلری، ویرگولله آیریلمیش (گوگل Drive: ClientID,ClientSecret,RefreshToken; S3: AccessKey,SecretKey[,SessionToken])</string>
+    <string name="server_lab_xdrive_extra">xdrive علاوه خام JSON, فورمات: { XDriveObject } (s3, شابلون، xmux…)</string>
+    <string name="server_lab_final_mask">finalMask خام JSON, فورمات: { FinalMaskObject }</string>
+    <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
+    <string name="server_lab_verify_peer_cert_by_name">قارشی طرف سرتیفیکاتینی آدا گؤره دوغرولایین</string>
+    <string name="server_lab_pinned_ca256">سرتیفیکاتین بارماق ایزی (SHA-256)</string>
+    <string name="server_lab_browser_dialer">براوزئر ییغیجیسینی آکتیولشدیرین</string>
+    <string name="server_lab_browser_dialer_tip">یالنیز xhttp (packet-up) و ws چیخیشلارینی دستکله‌ییر؛ TLS ایله باغلی تنظیمله‌مه‌لر نظره آلینمایا و یا ضیدیت تشکیل ائده بیلر</string>
+    <string name="toast_allow_insecure_deprecated">جاری دویون شیفره‌له‌نمه‌میش باغلانتی ایستیفاده ائدیر. اونسیتینیز آوتوریتار حؤکومتلر طرفیندن ایداره اولونان شبکه واسیطه‌چیلری طرفیندن بیرباشا ایزلنیله بیلر.\nتهلوکه‌سیزلیک سببییله، بو تور دویونلره Xray core 26.2.6+ وئرسیاسی ایله قوشولماق مومکون دئییل.\nاگر بو اؤزونوزون یاراتدیغی دویوندورسه، خواهیش اولونور TLS کیمی تهلوکه‌سیزلیک شیفره‌له‌مه‌سینی آکتیولشدیرین و یا pinnedCA256 سرتیفیکاتینی برکیدیب ایستیفاده ائدین.\nاگر بو خیدمت تامیناتچیسینین دویونودورسه، تکنیکی یئنیلنمه‌نی تاماملاماق اوچون خیدمت تامیناتچیسی ایله علاقه ساخلایین. خیدمت تامیناتچیسی امکداشلیق ائتمکدن ایمتیناع ائدرسه، ایستیفاده‌چی تهلوکه‌سیزلیگینه داها چوخ اؤنم وئرن باشقا بیر پرووایدره کئچمه‌یینیز تؤوصیه اولونور.\nاطرافلی معلومات اوچون https://github.com/2dust/v2rayN/discussions/9460 عونوانینا داخیل اولون</string>
+    <string name="pinned_ca256_action_fetch">سرتیفیکاتین بارماق ایزینی الده ائت</string>
+    <string name="toast_fetch_cert_sha256_success">سرتیفیکاتین بارماق ایزی اوغورلا الده ائدیلدی</string>
+    <string name="toast_fetch_cert_sha256_failed">سرتیفیکاتین بارماق ایزینی الده ائتمک مومکون اولمادی</string>
+
+    <!-- UserAssetActivity -->
+    <string name="toast_asset_copy_failed">فایل کوپیالانماسی اوغورسوز اولدو، زحمت اولماسا فایل مودیریندن ایستیفاده ائدین</string>
+    <string name="menu_item_add_asset">منبع علاوه ائت</string>
+    <string name="menu_item_add_file">فایللار علاوه ائت</string>
+    <string name="menu_item_add_url">URL علاوه ائت</string>
+    <string name="menu_item_scan_qrcode">QR کودو اسکنلا</string>
+    <string name="action_start_scan">اسکنری باشلات</string>
+    <string name="action_stop_scan">اسکنری دایاندیر</string>
+    <string name="action_torch">فنر</string>
+    <string name="action_select_image">شکیل سئچ</string>
+    <string name="title_url" translatable="false">URL</string>
+    <string name="menu_item_download_file">فایللاری ائندیر</string>
+    <string name="title_user_asset_add_url">منبع URL-ی علاوه ائت</string>
+    <string name="msg_file_not_found">فایل تاپیلمادی</string>
+    <string name="msg_remark_is_duplicate">بو آد آرتیق مؤوجوددور</string>
+    <string name="asset_geo_files_sources">Geo فایل منبعی (ایسته‌یه باغلی)</string>
+
+    <!-- PerAppProxyActivity -->
+    <string name="msg_dialog_progress">یوکلنیر</string>
+    <string name="menu_item_search">آختار</string>
+    <string name="menu_item_select_all">هامیسینی سئچ</string>
+    <string name="menu_item_invert_selection">سئچیمی ترسینه چئویر</string>
+    <string name="msg_enter_keywords">آچار سؤزلری داخیل ائدین</string>
+    <string name="switch_bypass_apps_mode">یایینما رژیمی</string>
+    <string name="menu_item_select_proxy_app">پروکسی ایستیفاده ائده‌جک تطبیقلری اوتوماتیک سئچ</string>
+    <string name="msg_downloading_content">مضمون ائندیریلیر</string>
+    <string name="menu_item_export_proxy_app">موبادیله بوفئرینه ایخراج ائت</string>
+    <string name="menu_item_import_proxy_app">موبادیله بوفئریندن ایدخال ائت</string>
+    <string name="per_app_proxy_settings">تطبیق اوزره پروکسی تنظیمله‌مه‌لری</string>
+    <string name="per_app_proxy_settings_enable">تطبیق اوزره پروکسینی آکتیولشدیر</string>
+    <string name="app_picker_unknown_app">بیلینمه‌ین تطبیق (UID تانینمادی)</string>
+
+    <!-- Preferences -->
+    <string name="title_settings">تنظیمله‌مه‌لر</string>
+    <string name="title_advanced">اطرافلی تنظیمله‌مه‌لر</string>
+    <string name="title_core_settings">نووه تنظیمله‌مه‌لری</string>
+    <string name="title_vpn_settings">VPN تنظیمله‌مه‌لری</string>
+    <string name="title_pref_per_app_proxy">تطبیق اوزره پروکسی</string>
+    <string name="action_info">معلومات</string>
+    <string name="summary_pref_per_app_proxy">عومومی: سئچیلمیش تطبیقلر پروکسیدن ایستیفاده ائدیر، سئچیلمه‌ینلر بیرباشا قوشولور;\nیایینما رژیمی: سئچیلمیش تطبیقلر بیرباشا قوشولور، سئچیلمه‌ینلر پروکسیدن ایستیفاده ائدیر.\nپروکسی ایستیفاده ائتمه‌لی اولان تطبیقلرین اوتوماتیک سئچیلمه‌سی سئچیمی منودادیر.</string>
+    <string name="title_pref_is_booted">جیهاز آچیلاندا قوشول</string>
+    <string name="summary_pref_is_booted">جیهاز ایشه دوشدوکدن سونرا اوتوماتیک اولاراق سئچیلمیش سروره قوشولون. اندروید آرخاپلاندا باشلادیلمانی محدودلاشدیرا بیلر.</string>
+    <string name="title_system_vpn_settings">سیستم VPN تنظیمله‌مه‌لری</string>
+    <string name="summary_system_vpn_settings">بو جیهاز دستکله‌ییرسه، همیشه آچیق VPN-ی کونفیقوراسیا ائتمک اوچون اندروید VPN تنظیمله‌مه‌لرینی آچین.</string>
+    <string name="toast_system_vpn_settings_unavailable">سیستم VPN تنظیمله‌مه‌لری الچاتمازدیر.</string>
+
+
+    <string name="subscription_updater_job_tips">تاپشیریق آرخا آرخاپلاندا ایجرا اولوناجاق و گئدیشات معلوماتی بیلدیریشده گؤستریله‌جک.</string>
+    <string name="title_pref_auto_test_after_update_subscription">ابونه‌لیک یئنیلندیکدن سونرا اوتوماتیک سیناقدان کئچیر</string>
+    <string name="summary_pref_auto_test_after_update_subscription">اوتوماتلاشدیریلمیش سیناق اوزون چکیر.</string>
+    <string name="title_pref_auto_remove_invalid_after_test">سیناقدان سونرا یارارسیز کونفیقوراسیالاری اوتوماتیک سیل</string>
+    <string name="summary_pref_auto_remove_invalid_after_test">سیلینمیش کونفیقوراسیانی برپا ائتمک مومکون دئییل.</string>
+    <string name="title_pref_auto_sort_after_test">سیناقدان سونرا اوتوماتیک چئشیدله</string>
+    <string name="summary_pref_auto_sort_after_test">سیناق نتیجه‌لری دقیق اولمایا بیلر;</string>
+
+    <string name="title_mux_settings">Mux تنظیمله‌مه‌لری</string>
+    <string name="server_lab_mux_enabled">Mux-ی آکتیولشدیر</string>
+    <string name="server_lab_summary_mux_enabled">Lowers handshake latency, but may reduce throughput for streaming, downloads, or speed tests</string>
+    <string name="server_lab_mux_max_inner_conns">ماکسیموم داخیلی TCP باغلانتیسی</string>
+    <string name="server_lab_mux_max_reuse_times">ماکسیموم TCP تکرار ایستیفاده سایی</string>
+    <string name="server_lab_mux_xudp_max_inner_conns">ماکسیموم داخیلی XUDP باغلانتیسی</string>
+    <string name="server_lab_mux_xudp_max_reuse_times">ماکسیموم XUDP تکرار ایستیفاده سایی</string>
+    <string name="server_lab_mux_xudp_proxy_udp443">Mux تونلینده UDP/443 ایداره ائدیلمه‌سی</string>
+    <string-array name="mux_xudp_quic_entries">
+        <item>رد ائت</item>
+        <item>ایجازه وئر</item>
+        <item>اؤتور</item>
+    </string-array>
+
+    <string name="title_pref_speed_enabled">سرعت گؤستریجیسینی آکتیولشدیر</string>
+    <string name="summary_pref_speed_enabled">جاری سرعتی بیلدیریش پانلینده گؤسترین.\nآیکون پروکسی و یا بیرباشا ترافیکین اوستونلوک تشکیل ائتدیگینی بیلدیریر.</string>
+
+    <string name="title_pref_sniffing_enabled">دینله‌مه‌نی آکتیولشدیر</string>
+    <string name="summary_pref_sniffing_enabled">ترافیکدن هدف دومئنلری تعیین ائدین (ایستاندارد اولاراق آکتیودیر).</string>
+    <string name="title_pref_route_only_enabled">routeOnly آکتیولشدیر</string>
+    <string name="summary_pref_route_only_enabled">تعیین ائدیلمیش دومئن آدینی یالنیز مارشروتلاشدیرما اوچون ایستیفاده ائدین و هدف عونوانینی IP عونوانی اولاراق ساخلایین.</string>
+
+    <string name="title_pref_local_dns_enabled">یئرلی DNS-ی آکتیولشدیر</string>
+    <string name="summary_pref_local_dns_enabled">DNS نووه‌نین DNS مودولو طرفیندن اعمال اولونور (LAN و اؤلکه داخیلی عونوانلاری یان کئچمک لازیمدیرسا تؤوصیه اولونور)</string>
+
+    <string name="title_pref_fake_dns_enabled">FakeDNS آکتیولشدیر</string>
+    <string name="summary_pref_fake_dns_enabled">FakeDNS دومئن سورغولاری اوچون صونعی IP عونوانلاری قایتاریر (داها سرعتلیدیر، لاکین بعضی تطبیقلرله ایشله‌مه‌یه بیلر).</string>
+
+    <string name="title_pref_ipv6_enabled">IPv6-نی آکتیولشدیر</string>
+    <string name="summary_pref_ipv6_enabled">VPN اینترفیسینه IPv6 عونوانی و مارشروتلارینی علاوه ائدین</string>
+
+    <string name="title_pref_prefer_ipv6">IPv6-یا اوستونلوک وئر</string>
+    <string name="summary_pref_prefer_ipv6">دومئن آدلارینی حل ائدرکن IPv6 عونوانلارینا اوستونلوک وئرین</string>
+
+    <string name="title_pref_remote_dns">اوزاق DNS (UDP/TCP/HTTPS/QUIC, ایسته‌یه باغلی)</string>
+    <string name="summary_pref_remote_dns" translatable="false">DNS</string>
+
+    <string name="title_pref_vpn_dns">VPN DNS (یالنیز IPv4/IPv6)</string>
+    <string name="title_pref_vpn_bypass_lan">VPN رژیمینده LAN-ی یان کئچ</string>
+
+    <string name="title_pref_vpn_interface_address">VPN اینترفیس عونوانی</string>
+
+    <string name="title_pref_vpn_mtu">VPN MTU (ایستاندارد 1500)</string>
+
+
+    <string name="title_pref_domestic_dns">بیرباشا DNS (ایسته‌یه باغلی)</string>
+    <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
+
+    <string name="title_pref_dns_validate_region">بؤلگه‌نی یوخلا</string>
+    <string name="summary_pref_dns_validate_region">یئرلی DNS نتیجه‌لرینین بؤلگه‌سینی یوخلایین و اویغونسوزلوق اولدوقدا اوزاق DNS-ه کئچین.</string>
+
+    <string name="title_dns_parallel_query">پارالل DNS سورغوسو</string>
+    <string name="summary_dns_parallel_query">بیر نئچه DNS سرورینی پارالل سورغولایین و ان سرعتلی جوابدان ایستیفاده ائدین.</string>
+    <string name="title_dns_serve_stale">کؤهنلمیش DNS جوابلارینی تقدیم ائت</string>
+    <string name="summary_dns_serve_stale">آکتیولشدیریلدیکده DNS آختاریش گؤزله‌مه‌لرینی آزالدیر؛ ان سون نتیجه الده ائدیله‌نه قدر واختی بیتمیش نتیجه‌لردن ایستیفاده اولونور.</string>
+
+
+    <string name="title_pref_dns_hosts">DNS هوست منسوبیتلری (فورمات: دومئن:عونوان,…)</string>
+    <string name="summary_pref_dns_hosts">دومئن:عونوان,…</string>
+
+    <string name="title_pref_delay_test_url">Real گئجیکمه سیناغی URL-ی</string>
+    <string name="summary_pref_delay_test_url" translatable="false">URL</string>
+    <string name="title_pref_real_ping_concurrency">عینی واختدا آپاریلان real گئجیکمه سیناقلاری</string>
+
+    <string name="title_pref_ip_api_url">جاری باغلانتی معلوماتی سیناغی URL-ی</string>
+    <string name="summary_pref_ip_api_url" translatable="false">URL</string>
+
+    <string name="title_pref_proxy_sharing_enabled">LAN قوشولمالارینا ایجازه وئر</string>
+    <string name="summary_pref_proxy_sharing_enabled">دیگر جیهازلار یئرلی پروکسی واسیطه‌سیله سیزین IP عونوانینیزلا پروکسییه قوشولا بیلر. ایجازه‌سیز قوشولمالارین قارشیسینی آلماق اوچون یالنیز اعتبارلی شبکه‌لرده آکتیولشدیرین</string>
+    <string name="toast_warning_pref_proxysharing_short">LAN-دان قوشولمالارا ایجازه وئریلیر. اعتبارلی شبکه‌ده اولدوغونوزدان امین اولون</string>
+
+    <string name="title_pref_socks_port">یئرلی پروکسی پورتو</string>
+    <string name="title_pref_enable_local_proxy">یئرلی پروکسینی آکتیولشدیر</string>
+    <string name="summary_pref_enable_local_proxy">قاپالی اولدوقدا، SOCKS پروکسی الچاتان اولمور، بونا گؤره ده ابونه‌لیک یئنیلنمه‌لری و بنزر عملیاتلار پروکسیدن ایستیفاده ائده بیلمیر</string>
+    <string name="title_pref_socks_enable_udp" translatable="false">SOCKS5 UDP</string>
+    <string name="summary_pref_socks_enable_udp">UDP ایستیفاده ائدرکن SOCKS5 دوغرولاما اوصولو تام تهلوکه‌سیز دئییل.</string>
+    <string name="summary_pref_socks_port">یئرلی پروکسی پورتو</string>
+    <string name="title_pref_dynamic_socks_port">دینامیک یئرلی پروکسی پورتونو آکتیولشدیر</string>
+    <string name="summary_pref_dynamic_socks_port">هر گلن باغلانتی اوچون تصادوفی یئرلی پروکسی پورتوندان ایستیفاده ائدین</string>
+    <string name="title_pref_socks_username">یئرلی پروکسی ایستیفاده‌چی آدی (ایسته‌یه باغلی)</string>
+    <string name="summary_pref_socks_username">ایستیفاده‌چی آدی</string>
+    <string name="title_pref_socks_password">یئرلی پروکسی شیفره‌سی (ایسته‌یه باغلی)</string>
+    <string name="summary_pref_socks_password">شیفره</string>
+
+    <string name="title_pref_local_dns_port">یئرلی DNS پورتو</string>
+    <string name="summary_pref_local_dns_port">یئرلی DNS پورتو</string>
+
+    <string name="title_pref_confirm_remove">کونفیقوراسیا سیلینمه‌سی تصدیقی</string>
+    <string name="summary_pref_confirm_remove">کونفیقوراسیا سیلینرکن ایستیفاده‌چیدن ایکینجی تصدیقین طلب اولونوباولونماماسی</string>
+
+
+    <string name="title_pref_append_http_proxy">VPN-ه HTTP پروکسی علاوه ائت</string>
+    <string name="summary_pref_append_http_proxy">براوزئرلره و دستکله‌نن تطبیقلره مجازی شبکه اینترفیسی عوضینه بیرباشا HTTP پروکسیدن ایستیفاده ائتمه‌یه ایجازه وئرین (اندروید 10+).</string>
+
+    <string name="title_pref_double_column_display">ایکی سوتونلو دوزولوشدن ایستیفاده ائت</string>
+    <string name="summary_pref_double_column_display">ائکرانا داها چوخ مضمون سیغدیرماق اوچون پروفایل سیاهیسینی ایکی سوتوندا گؤسترین.</string>
+
+    <string name="title_pref_group_all_display">"هامیسی" قروپ ورقینی گؤستر</string>
+    <string name="summary_pref_group_all_display">هر ابونه‌لیک قروپونداکی پروفایللری بیر ورقده بیرلشدیرین.</string>
+
+    <!-- AboutActivity -->
+    <string name="title_pref_feedback">عکسعلاقه</string>
+    <string name="summary_pref_feedback">GitHub-دا تکلیفلرینیزی بیلدیرین و یا خطالاری معروضه ائدین</string>
+    <string name="summary_pref_tg_group">تلگرام قروپونا قوشولون</string>
+    <string name="toast_tg_app_not_found">تلگرام تطبیقی تاپیلمادی</string>
+    <string name="title_privacy_policy">مخفیلیک سیاستی</string>
+    <string name="title_qr_code">QR کود</string>
+    <string name="title_about">حاققیندا</string>
+    <string name="title_source_code">منبع کودو</string>
+    <string name="title_oss_license">آچیق منبع لیسانسلاری</string>
+    <string name="title_translators">ترجومه‌چیلر</string>
+    <string name="title_tg_channel">تلگرام کانالی</string>
+
+
+    <string name="title_pref_auto_update_subscription">ابونه‌لیکلری اوتوماتیک یئنیله</string>
+    <string name="summary_pref_auto_update_subscription">ابونه‌لیکلرینیزی آرخا آرخاپلاندا تعیین اولونموش اینترواللارلا اوتوماتیک یئنیله‌یین. جیهازدان آسیلی اولاراق بو فونکسیا همیشه ایشله‌مه‌یه بیلر</string>
+    <string name="title_pref_auto_update_interval">اوتوماتیک یئنیلنمه اینتروالی (دقیقه؛ مینیموم 15)</string>
+
+    <string name="title_core_loglevel">ژورنال سویه‌سی</string>
+    <string name="title_outbound_domain_resolve_method">چیخیش دومئنینین حل ائدیلمه‌سی</string>
+    <string name="title_mode">رژیم</string>
+    <string name="title_mode_help">اطرافلی کؤمک اوچون توخونون</string>
+    <string name="title_language">دیل</string>
+    <string name="title_ui_settings">ایستیفاده‌چی اینترفیسی تنظیمله‌مه‌لری</string>
+    <string name="title_pref_ui_mode_night">ایستیفاده‌چی اینترفیسی رژیم تنظیمله‌مه‌لری</string>
+    <string name="title_pref_dynamic_color">دینامیک رنگی آکتیولشدیر</string>
+    <string name="summary_pref_dynamic_color">یالنیز اندروید 12+ جیهازلاریندا ایشله‌ییر</string>
+    <string name="title_pref_use_hev_tunnel">Hev TUN ایستیفاده ائت</string>
+    <string name="summary_pref_use_hev_tunnel">آکتیو ائدیلدیکده TUN hev-socks5-tunnel ایستیفاده ائده‌جک؛ عکس حالدا xray-core ایستیفاده اولوناجاق.</string>
+    <string name="title_pref_hev_tunnel_loglevel">Hev TUN ژورنال سویه‌سی</string>
+    <string name="title_pref_hev_tunnel_rw_timeout">Hev TUN اوخوما/یازما واخت آشیمی (ثانیه؛ TCP/UDP ایستانداردلاری: 300/60)</string>
+    <string name="title_mode_settings">رژیم تنظیمله‌مه‌لری</string>
+    <string name="title_root_mode_enabled">Root رژیمینی آکتیولشدیر (root ایستیفاده‌چیلری)</string>
+    <string name="summary_root_mode_enabled">آشاغی سویه‌لی شفاف پروکسیله‌مه اوچون root ایجازه‌سیندن ایستیفاده ائدین. Root رژیمی اندروید VPN خیدمتیندن ایستیفاده ائتمک عوضینه شبکه ترافیکینی بیرباشا ایداره ائدیر. Root رژیمی آکتیو اولدوقدا ایستاندارد رژیم، تطبیق اوزره مارشروتلاشدیرما و VPN ایله باغلی تنظیمله‌مه‌لر تطبیق ائدیلمیر.</string>
+    <string name="toast_root_required">بو فونکسیا اوچون Root ایجازه‌سی طلب اولونور</string>
+    <string name="title_root_lan_sharing">VPN-ی LAN / مودم رژیمینده‌کی جیهازلارلا پایلاش (root ایستیفاده‌چیلری)</string>
+    <string name="summary_root_lan_sharing">Wi-Fi گیریش نؤقطه‌سی (hotspot) و USB مودم رژیمینه قوشولموش جیهازلارین ترافیکینی VPN واسیطه‌سیله یؤنلندیرین.</string>
+
+    <string name="title_logcat" translatable="false">Logcat</string>
+    <string name="logcat_copy">کوپیالا</string>
+    <string name="logcat_clear">تمیزله</string>
+    <string name="logcat_update">یئنیله</string>
+    <string name="logcat_share">ژورنالی پایلاش</string>
+    <string name="title_service_restart">خیدمتی یئنیدن باشلات</string>
+    <string name="title_del_all_config">کونفیقوراسیالاری سیل</string>
+    <string name="title_del_duplicate_config">تکرار کونفیقوراسیالاری سیل</string>
+    <string name="title_del_invalid_config">یارارسیز کونفیقوراسیالاری سیل</string>
+    <string name="title_export_all">کونفیقوراسیالاری موبادیله بوفئرینه ایخراج ائت</string>
+    <string name="title_sub_setting">ابونه‌لیکلر</string>
+    <string name="action_add_subscription">ابونه‌لیک علاوه ائت</string>
+    <string name="action_share">پایلاش</string>
+    <string name="action_update_subscriptions">ابونه‌لیکلری یئنیله</string>
+    <string name="sub_setting_remarks">قئیدلر</string>
+    <string name="sub_setting_url">ایسته‌یه باغلی URL</string>
+    <string name="sub_setting_user_agent" translatable="false">User عامیل</string>
+    <string name="sub_setting_request_headers">سورغو باشلیقلاری (JSON فورماتیندا)</string>
+    <string name="sub_setting_filter">قئید فیلتیری (مونتظم ایفاده / regex)</string>
+    <string name="sub_setting_enable">یئنیلنمه‌نی آکتیولشدیر</string>
+    <string name="sub_auto_update">اوتوماتیک یئنیلنمه‌نی آکتیولشدیر</string>
+    <string name="sub_allow_insecure_url">تهلوکه‌سیز اولمایان HTTP عونوانینا ایجازه وئر</string>
+    <string name="sub_setting_pre_profile">گیریش پروکسیسی</string>
+    <string name="sub_setting_next_profile">چیخیش پروکسیسی</string>
+    <string name="sub_setting_pre_profile_tip">کونفیقوراسیا قئیدلرینین مؤوجود اولدوغوندان و یگانه اولدوغوندان امین اولون</string>
+    <string name="sub_setting_entry_proxy_tip">سئچیلمیش پروکسی، بو ابونه‌لیکده‌کی هر بیر پروفایلین اولینه همین پروفایل اوچون پروکسی زنجیرینده‌کی گیریش کئچیدی اولاراق علاوه ائدیلیر.</string>
+    <string name="sub_setting_exit_proxy_tip">سئچیلمیش پروکسی، بو ابونه‌لیکده‌کی هر بیر پروفایلین سونونا همین پروفایل اوچون پروکسی زنجیرینده‌کی چیخیش کئچیدی اولاراق علاوه ائدیلیر.</string>
+    <string name="toast_invalid_update_interval">یانلیش یئنیلنمه اینتروالی. مینیموم 15 دقیقه‌دیر.</string>
+    <string name="title_sub_update">ابونه‌لیگی یئنیله</string>
+    <string name="title_sub_update_more">ابونه‌لیگی یئنیله (داها چوخ)</string>
+    <string name="title_ping_all_server">TCP گئجیکمه‌لرینی سیناقدان کئچیر (TCPing)</string>
+    <string name="title_real_ping_all_server">Real گئجیکمه‌لری سیناقدان کئچیر</string>
+    <string name="title_user_asset_setting">منبع فایللاری</string>
+    <string name="title_sort_by_test_results">سیناق نتیجه‌لرینه گؤره چئشیدله</string>
+    <string name="title_filter_config">کونفیقوراسیالاری فیلتیردن کئچیر</string>
+    <string name="filter_config_all">هامیسی</string>
+    <string name="summary_scan_qrcode">کامئرانی آچماق و اسکن ائتمک اوچون ائکرانا توخونون</string>
+    <string name="title_del_duplicate_config_count">%d تکرار کونفیقوراسیا سیلینسین</string>
+    <string name="title_del_config_count">%d کونفیقوراسیا سیلینسین</string>
+    <string name="title_import_config_count">%d کونفیقوراسیا ایدخال ائدیلسین</string>
+    <string name="title_export_config_count">%d کونفیقوراسیا ایخراج ائدیلسین</string>
+    <plurals name="title_update_config_count">
+        <item quantity="one">%1$d کونفیقوراسیا یئنیلندی</item>
+        <item quantity="other">%1$d کونفیقوراسیا یئنیلندی</item>
+    </plurals>
+    <plurals name="title_update_asset_count">
+        <item quantity="one">%1$d منبع فایلی یئنیلندی</item>
+        <item quantity="other">%1$d منبع فایلی یئنیلندی</item>
+    </plurals>
+    <string name="title_update_subscription_result">%1$d کونفیقوراسیا یئنیلندی (%2$d اوغورلو، %3$d اوغورسوز، %4$d اؤتورولدو)</string>
+    <string name="title_update_subscription_no_subscription">ابونه‌لیک یوخدور</string>
+    <string name="toast_server_not_found_in_group">سئچیلمیش سرور جاری قروپدا تاپیلمادی</string>
+    <string name="title_locate_selected_config">سئچیلمیش کونفیقوراسیانی تاپین</string>
+
+    <string name="tasker_start_service">خیدمتی باشلات</string>
+    <string name="tasker_setting_confirm">تصدیقله</string>
+
+    <!-- RoutingSettingActivity -->
+    <string name="routing_settings_domain_strategy">دومئن ایستراتژیاسی</string>
+    <string name="routing_settings_title">مارشروتلاشدیرما تنظیمله‌مه‌لری</string>
+    <string name="routing_settings_tips">قایدا یالنیز بوتون کونفیقوراسیا ائدیلمیش اویغونلاشما شرطلری یئرینه یئتیریلدیکده (و) تطبیق اولونور. قایدالار یوخاریدان آشاغییا دوغرو یوخلانیلیر؛ اویغون گلن ایلک قایدا تطبیق ائدیلیر.</string>
+    <string name="routing_settings_comma_tip">چوخسایلی داخیلئتمه‌لری ویرگولله (,) آییرین.</string>
+    <string name="routing_settings_save">ساخلا</string>
+    <string name="routing_settings_delete">تمیزله</string>
+    <string name="routing_settings_rule_title">مارشروتلاشدیرما قایداسی تنظیمله‌مه‌لری</string>
+    <string name="routing_settings_add_rule">قایدا علاوه ائت</string>
+    <string name="routing_settings_import_predefined_rulesets">اولجه‌دن تعیین ائدیلمیش قایدا دستلرینی ایدخال ائت</string>
+    <string name="routing_settings_import_rulesets_tip">مؤوجود قایدا دستلری سیلینه‌جک. داوام ائدیلسین؟</string>
+    <string name="routing_settings_import_rulesets_from_clipboard">موبادیله بوفئریندن قایدا دستینی ایدخال ائت</string>
+    <string name="routing_settings_import_rulesets_from_qrcode">QR کوددان قایدا دستینی ایدخال ائت</string>
+    <string name="routing_settings_export_rulesets_to_clipboard">قایدا دستینی موبادیله بوفئرینه ایخراج ائت</string>
+    <string name="routing_settings_locked">کیلیدلنیب؛ حاضیر تنظیمله‌مه‌لری ایدخال ائدرکن بو قایدانی ساخلایین</string>
+    <string name="routing_settings_enable_rule">قایدانی آکتیولشدیر</string>
+    <string name="routing_settings_domain" translatable="false">domain</string>
+    <string name="routing_settings_ip" translatable="false">ip</string>
+    <string name="routing_settings_process">پروسس (پاکت آدی — یالنیز Xray TUN ایستیفاده ائدیلدیکده، routeOnly آکتیو اولدوقدا و اندروید 10+ وئرسیاسیندا دستکله‌نیر)</string>
+    <string name="routing_settings_process_select">پاکت آدینی سئچین</string>
+    <string name="routing_settings_port" translatable="false">پورت</string>
+    <string name="routing_settings_protocol" translatable="false">protocol</string>
+    <string name="routing_settings_protocol_tip" translatable="false">[http,tls,bittorrent]</string>
+    <string name="routing_settings_network" translatable="false">network</string>
+    <string name="routing_settings_outbound_tag_hint">proxy / direct / block / &lt;%1$s&gt;</string>
+    <string name="routing_settings_outbound_tag" translatable="false">outboundTag</string>
+
+    <string name="connection_test_pending">باغلانتینی یوخلایین</string>
+    <string name="connection_test_testing">یوخلانیلیر…</string>
+    <string name="connection_test_testing_count">%d کونفیقوراسیا یوخلانیلیر…</string>
+    <string name="connection_test_available">باغلانتی %1$s عرضینده اوغورلا قورولدو</string>
+    <string name="server_test_delay_value">%1$d ms</string>
+    <string name="connection_test_error">باغلانتی سیناغی اوغورسوز اولدو: %s</string>
+    <string name="connection_test_fail">اینترنت الچاتمازدیر</string>
+    <string name="connection_test_error_status_code">خطا کودو: #%d</string>
+    <string name="connection_connected">قوشولدو. باغلانتینی یوخلاماق اوچون توخونون.</string>
+    <string name="connection_not_connected">قوشولماییب</string>
+    <string name="connection_running_task_left">ایجرا اولونان سیناقلار: %s</string>
+
+    <string name="import_subscription_success">ابونه‌لیک اوغورلا ایدخال ائدیلدی</string>
+    <string name="import_subscription_failure">ابونه‌لیک ایدخالی اوغورسوز اولدو</string>
+    <string name="title_fragment_settings">فراقمئنت تنظیمله‌مه‌لری</string>
+    <string name="title_pref_fragment_packets">فراقمئنت پاکتلری</string>
+    <string name="title_pref_fragment_length">فراقمئنت اوزونلوغو (min-ماکس)</string>
+    <string name="title_pref_fragment_interval">فراقمئنت اینتروالی (min-ماکس)</string>
+    <string name="title_pref_fragment_enabled">فراقمئنتی آکتیولشدیر</string>
+    <string name="title_pref_fragment_maxsplit">فراقمئنت ماکسیموم بؤلونمه‌سی</string>
+    <string name="title_pref_hysteria_port_hopping_interval">پورت اؤتورمه اینتروالی (ثانیه و یا min-ماکس)</string>
+    <string name="title_observatory_settings">موشاهیده‌چی تنظیمله‌مه‌لری</string>
+    <string name="title_pref_observatory_least_ping_interval">leastPing اینتروالی</string>
+    <string name="title_pref_observatory_least_load_interval">leastLoad اینتروالی</string>
+    <string name="title_pref_observatory_least_load_method">leastLoad HTTP متودو</string>
+    <string name="title_pref_observatory_least_load_sampling">leastLoad سئچمه‌لری</string>
+    <string name="title_pref_observatory_least_load_timeout">leastLoad واخت آشیمی</string>
+    <string name="toast_invalid_observatory_duration">یانلیش مودت. 3m و یا 30s کیمی بیر دَیردن ایستیفاده ائدین.</string>
+    <string name="toast_invalid_observatory_sampling">یانلیش مودت. موثبت عدددن ایستیفاده ائدین.</string>
+
+    <string name="update_check_for_update">یئنیلنمه‌لری یوخلا</string>
+    <string name="update_already_latest_version">آرتیق ان سون وئرسیادادیر</string>
+    <string name="update_new_version_found">یئنی وئرسیا تاپیلدی: %s</string>
+    <string name="update_now">ایندی یئنیله</string>
+    <string name="update_check_pre_release">سیناق وئرسیالارینی یوخلا</string>
+    <string name="update_checking_for_update">یئنیلنمه‌لر یوخلانیلیر…</string>
+
+    <string name="title_policy_group_type">سیاست قروپو نؤوعو</string>
+    <string name="title_policy_group_subscription_id">ابونه‌لیک قروپوندان</string>
+    <string name="title_policy_group_subscription_filter">قئیدلرین regex فیلتیری</string>
+    <string name="title_policy_group_test_outbounds">چیخیشلاری سیناقدان کئچیر</string>
+    <string name="title_policy_group_fallback">احتیاط چیخیشی (ایسته‌یه باغلی)</string>
+
+    <string name="server_proxy_chain_members">پروکسی زنجیری عوضولری</string>
+    <string name="server_proxy_chain_pick_members">عوضو سئچمک اوچون بورا توخونون</string>
+    <string name="server_proxy_chain_member_unselected">عوضو سئچین</string>
+    <string name="server_proxy_chain_members_unselected">زحمت اولماسا هر زنجیر سطری اوچون بیر عوضو سئچین</string>
+    <string name="server_proxy_chain_members_insufficient">کیفایت قدر عوضو یوخدور</string>
+    <string name="server_proxy_chain_members_invalid">یانلیش زنجیر عوضولری: %1$s</string>
+
+    <!-- BackupActivity -->
+    <string name="title_configuration_backup_restore">احتیاط نوسخه &amp; برپا</string>
+    <string name="title_configuration_backup">کونفیقوراسیانین احتیاط نوسخه‌سینی چیخار</string>
+    <string name="title_configuration_restore">کونفیقوراسیانی برپا ائت</string>
+    <string name="title_profile_storage_cleanup">پروفایل یادداشینی تعمیر ائت</string>
+    <string name="summary_profile_storage_cleanup">ایستیفاده اولونمایان پروفایل معلوماتلارینی سیلین</string>
+    <string name="message_profile_storage_cleanup">آرتیق هئچ بیر قروپ طرفیندن ایستیفاده ائدیلمه‌ین پروفایل معلوماتلاری سیلینسین؟ سئچیلمیش پروفایللر و تهلوکه‌سیز تصنیف ائدیله بیلمه‌ین معلوماتلار ساخلانیلاجاق.</string>
+    <string name="toast_profile_storage_cleanup">ایستیفاده اولونمایان پروفایللر سیلیندی: %1$d</string>
+    <string name="toast_profile_storage_cleanup_skipped">پروفایل یادداشی تهلوکه‌سیز تصنیف ائدیله بیلمه‌دی. هئچ nə سیلینمه‌دی.</string>
+    <string name="title_configuration_share">کونفیقوراسیانی پایلاش</string>
+    <string name="title_webdav_config_setting">WebDAV تنظیمله‌مه‌لری</string>
+    <string name="title_webdav_config_setting_unknown">زحمت اولماسا اولجه WebDAV-ی کونفیقوراسیا ائدین.</string>
+    <string name="title_webdav_url">WebDAV سرور URL-ی</string>
+    <string name="title_webdav_user">ایستیفاده‌چی آدی</string>
+    <string name="title_webdav_pass">شیفره</string>
+    <string name="title_webdav_remote_path">اوزاق قوولوق (ایسته‌یه باغلی)</string>
+
+    <string name="share_method_qrcode">QR کود</string>
+    <string name="share_method_clipboard">پروفایل کئچیدینی کوپیالا</string>
+    <string name="share_method_full_content">تام کونفیقوراسیانی کوپیالا</string>
+    <string name="action_edit">دوزلیش ائت</string>
+    <string name="action_delete">سیل</string>
+    <string name="action_close">باغلا</string>
+
+    <string name="share_subscription_qrcode">QR کود</string>
+    <string name="share_subscription_clipboard">موبادیله بوفئرینه ایخراج ائت</string>
+
+    <string-array name="mode_entries">
+        <item>VPN</item>
+        <item>یالنیز پروکسی</item>
+    </string-array>
+
+    <string-array name="browser_dialer_mode">
+        <item>قاپات</item>
+        <item>OkHttp</item>
+        <item>WebView</item>
+    </string-array>
+
+    <string-array name="ui_mode_night">
+        <item>سیستم ایستانداردی</item>
+        <item>ایشیقلی</item>
+        <item>قارانلیق</item>
+        <item>AMOLED</item>
+    </string-array>
+
+    <string name="routing_preset_china_whitelist">چین آغ سیاهیسی</string>
+    <string name="routing_preset_china_blacklist">چین قارا سیاهیسی</string>
+    <string name="routing_preset_global">قلوبال</string>
+    <string name="routing_preset_iran_whitelist">ایران آغ سیاهیسی</string>
+    <string name="routing_preset_russia_whitelist">روسیه آغ سیاهیسی</string>
+
+    <string-array name="vpn_bypass_lan">
+        <item>کونفیقوراسیایا اویغونلاش</item>
+        <item>یان کئچ</item>
+        <item>یان کئچمه</item>
+    </string-array>
+
+    <string-array name="outbound_domain_resolve_method">
+        <item>حل ائتمه</item>
+        <item>حل ائت و DNS Hosts-ا علاوه ائت</item>
+        <item>حل ائت و دومئنی عوضله</item>
+    </string-array>
+
+    <string-array name="policy_group_type">
+        <item>ان آز گئجیکمه</item>
+        <item>ان آز یوکله‌مه</item>
+        <item>تصادوفی</item>
+        <item>نؤوبه‌لی</item>
+    </string-array>
+
+    <string name="backup_location_local">یئرلی</string>
+    <string name="backup_location_webdav" translatable="false">WebDAV</string>
+
+    <string name="acc_refresh">ژورنالی یئنیله</string>
+    <string name="toast_permission_denied_for">%1$s ایجازه‌سی رد ائدیلدی</string>
+    <string name="acc_add_subscription">ابونه‌لیک علاوه ائت</string>
+    <string name="toast_malformed_json_detail">یانلیش کونفیقوراسیا: %1$s</string>
+    <string name="acc_add_asset">منبع منبعی علاوه ائت</string>
+    <string name="acc_download_file">منبع فایللارینی ائندیر</string>
+    <string name="acc_qr_code">QR کود</string>
+    <string name="acc_copy_log">ژورنالی کوپیالا</string>
+    <string name="acc_clear_log">ژورنالی تمیزله</string>
+    <string name="acc_add_rule">مارشروتلاشدیرما قایداسی علاوه ائت</string>
+    <string name="acc_start">خیدمتی باشلات</string>
+    <string name="acc_stop">خیدمتی دایاندیر</string>
+    <string name="acc_back">گئری</string>
+    <string name="acc_search">آختار</string>
+    <string name="acc_invalid_field_value">یانلیش دَیر</string>
+    <string name="acc_add">کونفیقوراسیا علاوه ائت</string>
+    <string name="acc_more">علاوه سئچیملر</string>
+    <string name="acc_selected_server">سئچیلدی</string>
+    <string name="acc_share_subscription">ابونه‌لیک کئچیدینی پایلاش</string>
+    <string name="acc_share_log">ژورنالی پایلاش</string>
+    <string name="acc_remove">پروکسی زنجیری عوضوونو چیخار</string>
+    <string name="acc_add_member">پروکسی زنجیری عوضوو علاوه ائت</string>
+    <string name="acc_start_scanner">QR اسکنری باشلات</string>
+    <string name="acc_stop_scanner">QR اسکنری دایاندیر</string>
+    <string name="acc_turn_torch_on">فنری یاندیر</string>
+    <string name="acc_turn_torch_off">فنری سؤندور</string>
+    <string name="acc_select_image">اسکن ائتمک اوچون شکیل سئچین</string>
+    <string name="acc_locked">حاضیر تنظیمله‌مه‌لری ایدخال ائدرکن بو قایدا ساخلانیلیر</string>
+    <string name="acc_open_menu">ناویقاسیا منوسونو آچین</string>
+    <string name="acc_edit">دوزلیش ائت</string>
+    <string name="acc_delete">سیل</string>
+    <string name="acc_save">ساخلا</string>
+    <string name="acc_update_subscriptions">ابونه‌لیکلری یئنیله</string>
+    <string name="acc_per_app_proxy_information">تطبیق اوزره پروکسی معلوماتی</string>
+    <string name="permission_camera">کامئرا</string>
+    <string name="permission_notification">بیلدیریش</string>
+    <string name="permission_local_network">یئرلی شبکه</string>
+    <string name="subscription_update_updating">ابونه‌لیک یئنیلنیر: %1$s</string>
+    <string name="subscription_update_progress">%2$s سیناقدان کئچیریلیر: %1$s</string>
+    <string name="tasker_blurb_start">%1$s باشلات</string>
+    <string name="tasker_blurb_stop">%1$s دایاندیر</string>
+    <string name="connection_test_empty_message">اطرافلی معلومات یوخدور</string>
+    <string name="value_unknown">نامعلوم</string>
+    <string name="sub_info_open_support">دستک لینکینی آچ</string>
+    <string name="sub_info_open_page">ابونه‌لیک صحیفه‌سینی آچ</string>
+    <string name="sub_info_traffic" translatable="false">%1$s / %2$s</string>
+    <string name="sub_info_unlimited">محدودیتسیز</string>
+
+    <string name="action_exit">چیخیش</string>
+    <string name="action_back">گئری</string>
+    <string name="action_more">داها چوخ</string>
+    <string name="action_clear">تمیزله</string>
+    <string name="connection_connected_tv">قوشولدو</string>
+</resources>

@@ -248,10 +248,15 @@ def connect():
 
 def public_address():
     """The address websites see. The name is looked up on the phone, so this needs working DNS too."""
-    answer = shell("printf 'GET / HTTP/1.0\\r\\nHost: api.ipify.org\\r\\n\\r\\n'"
-                   " | timeout 25 nc -w 20 api.ipify.org 80 2>/dev/null")
-    found = re.search(r"\d+\.\d+\.\d+\.\d+\s*$", answer)
-    return found.group(0).strip() if found else ""
+    for host in ("api.ipify.org", "ipv4.icanhazip.com"):
+        # -4: the emulator has an IPv6 address, but the machine below it has no IPv6 internet.
+        answer = shell(f"printf 'GET / HTTP/1.0\\r\\nHost: {host}\\r\\n\\r\\n'"
+                       f" | timeout 25 nc -4 -w 20 {host} 80 2>&1")
+        found = re.search(r"\d+\.\d+\.\d+\.\d+\s*$", answer)
+        if found:
+            return found.group(0).strip()
+        print(f"   {host} did not tell the address: {answer[-200:]!r}", flush=True)
+    return ""
 
 
 def wait_for_address(accept, message):

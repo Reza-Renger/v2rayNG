@@ -206,4 +206,5 @@ private fun regionName(region: String): String =
     else countryName(region, LocalConfiguration.current.locales[0])
 
 private fun countryName(code: String, locale: Locale): String =
-    Locale.Builder().setRegion(code).build().getDisplayCountry(locale)
+    // Android has no country names in South Azerbaijani.
+    Locale.Builder().setRegion(code).build().getDisplayCountry(if (locale.language == "azb") Locale.forLanguageTag("fa") else locale)

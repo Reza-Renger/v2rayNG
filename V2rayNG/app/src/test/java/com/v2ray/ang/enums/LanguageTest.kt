@@ -17,7 +17,9 @@ class LanguageTest {
         assertEquals(Language.ARABIC, Language.fromCode("ar"))
         assertEquals(Language.AZERBAIJANI, Language.fromCode("az"))
         assertEquals(Language.BANGLA, Language.fromCode("bn"))
-        assertEquals(Language.BAKHTIARI, Language.fromCode("bqi-rIR"))
+        assertEquals(Language.SOUTH_AZERBAIJANI, Language.fromCode("azb"))
+        // Removed; a phone that still has it saved follows the system.
+        assertEquals(Language.AUTO, Language.fromCode("bqi-rIR"))
         assertEquals(Language.PORTUGUESE_BR, Language.fromCode("pt-rBR"))
         assertEquals(Language.PORTUGUESE_PT, Language.fromCode("pt-rPT"))
         assertEquals(Language.PASHTO, Language.fromCode("ps"))
@@ -43,8 +45,9 @@ class LanguageTest {
         assertEquals(Language.ARABIC, Language.fromLanguageTag("ar"))
         assertEquals(Language.AZERBAIJANI, Language.fromLanguageTag("az"))
         assertEquals(Language.BANGLA, Language.fromLanguageTag("bn"))
-        assertEquals(Language.BAKHTIARI, Language.fromLanguageTag("bqi-IR"))
-        assertEquals(Language.BAKHTIARI, Language.fromLanguageTag("bqi-rIR"))
+        assertEquals(Language.SOUTH_AZERBAIJANI, Language.fromLanguageTag("azb"))
+        assertEquals(Language.SOUTH_AZERBAIJANI, Language.fromLanguageTag("azb-IR"))
+        assertEquals(Language.AUTO, Language.fromLanguageTag("bqi-IR"))
         assertEquals(Language.PORTUGUESE_BR, Language.fromLanguageTag("pt-BR"))
         assertEquals(Language.PORTUGUESE_BR, Language.fromLanguageTag("pt-rBR"))
         assertEquals(Language.PORTUGUESE_PT, Language.fromLanguageTag("pt-PT"))
@@ -65,8 +68,8 @@ class LanguageTest {
             "فارسی",
             "عربي",
             "Azərbaycanca",
+            "تورکجه (آذربایجان جنوبی)",
             "বাংলা",
-            "لۊری بختیاری",
             "Português (Brasil)",
             "Português (Portugal)",
             "پښتو"
@@ -81,8 +84,8 @@ class LanguageTest {
             "fa",
             "ar",
             "az",
+            "azb",
             "bn",
-            "bqi-rIR",
             "pt-rBR",
             "pt-rPT",
             "ps"

@@ -17,8 +17,8 @@ enum class Language(
     PERSIAN("fa", "fa", "فارسی"),
     ARABIC("ar", "ar", "عربي"),
     AZERBAIJANI("az", "az", "Azərbaycanca"),
+    SOUTH_AZERBAIJANI("azb", "azb", "تورکجه (آذربایجان جنوبی)"),
     BANGLA("bn", "bn", "বাংলা"),
-    BAKHTIARI("bqi-rIR", "bqi-IR", "لۊری بختیاری"),
     PORTUGUESE_BR("pt-rBR", "pt-BR", "Português (Brasil)"),
     PORTUGUESE_PT("pt-rPT", "pt-PT", "Português (Portugal)"),
     PASHTO("ps", "ps", "پښتو");

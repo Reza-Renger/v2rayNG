@@ -97,8 +97,8 @@ android {
             "fa",
             "ar",
             "az",
+            "azb",
             "bn",
-            "bqi-rIR",
             "pt-rBR",
             "pt-rPT",
             "ps"
