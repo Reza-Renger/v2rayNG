@@ -105,6 +105,11 @@ android {
         )
     }
 
+    lint {
+        // Leftover translations are harmless and must not block the release APK.
+        disable += "ExtraTranslation"
+    }
+
     packaging {
         jniLibs {
             useLegacyPackaging = true
