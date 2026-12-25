@@ -8,6 +8,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.system.OsConstants
 import androidx.core.content.ContextCompat
@@ -33,6 +35,7 @@ import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.ensureActive
@@ -56,6 +59,19 @@ object CoreServiceManager {
 
     @Volatile
     private var isReloading = false
+
+    /** The kill switch holds the tunnel while no core is running behind it. */
+    @Volatile
+    var isBlocked = false
+        private set
+    private var unblockJob: Job? = null
+    private val launchLock = Any()
+
+    /** Counts stops, so a launch that is still running then does not leave a core without a service. */
+    @Volatile
+    private var stopCount = 0
+    private const val UNBLOCK_FIRST_RETRY_MS = 3_000L
+    private const val UNBLOCK_MAX_RETRY_MS = 30_000L
 
     /** Tun descriptor the core was started with, null in the proxy only and root run modes. */
     private var currentVpnInterface: ParcelFileDescriptor? = null
@@ -107,7 +123,8 @@ object CoreServiceManager {
             val message = e.message?.takeUnless { it.isBlank() } ?: e.javaClass.simpleName
             LogUtil.e(AppConfig.TAG, "StartCore-Manager: $message", e)
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, message)
-            NotificationManager.cancelNotification()
+            // A blocked session stays in the foreground and only changes its notification.
+            if (!SettingsManager.isKillSwitchEnabled()) NotificationManager.cancelNotification()
             return false
         }
     }
@@ -118,15 +135,20 @@ object CoreServiceManager {
         mFilter.addAction(Intent.ACTION_SCREEN_ON)
         mFilter.addAction(Intent.ACTION_SCREEN_OFF)
         mFilter.addAction(Intent.ACTION_USER_PRESENT)
+        // Still registered when this start follows a blocked or restarted session.
+        unregisterMessages(service)
         ContextCompat.registerReceiver(service, mMsgReceive, mFilter, Utils.receiverFlags())
 
+        unblockJob?.cancel()
         currentVpnInterface = vpnInterface
-        launchCore(service, vpnInterface)
+        // Before the launch: a session that starts blocked needs to hear about new networks as well.
         startNetworkMonitor(service)
+        synchronized(launchLock) { launchCore(service, vpnInterface) }
     }
 
     @Throws(Exception::class)
     private fun launchCore(service: Service, vpnInterface: ParcelFileDescriptor?, isReload: Boolean = false) {
+        val stopsBefore = stopCount
         val guid = MmkvManager.getSelectServer() ?: error("No server selected")
         val config = MmkvManager.decodeServerConfig(guid) ?: error("Failed to decode server config")
 
@@ -158,6 +180,10 @@ object CoreServiceManager {
         if (!isRunning()) {
             error("Core failed to start")
         }
+        if (stopCount != stopsBefore) {
+            coreController.stopLoop()
+            error("Stopped while starting")
+        }
 
         if (browserDialer != null) {
             browserDialer!!.stop()
@@ -177,7 +203,9 @@ object CoreServiceManager {
             else -> {}
         }
 
-        if (!isReload) {
+        val wasBlocked = isBlocked
+        isBlocked = false
+        if (!isReload || wasBlocked) {
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
         }
         NotificationManager.startSpeedNotification()
@@ -191,6 +219,10 @@ object CoreServiceManager {
      */
     fun stopCoreLoop(): Boolean {
         connectionTestScope.coroutineContext.cancelChildren()
+        unblockJob?.cancel()
+        unblockJob = null
+        isBlocked = false
+        stopCount++
         val service = getService() ?: return false
 
         networkMonitor?.unregister()
@@ -217,13 +249,73 @@ object CoreServiceManager {
         MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_STOP_SUCCESS, "")
         NotificationManager.cancelNotification()
 
-        try {
-            service.unregisterReceiver(mMsgReceive)
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to unregister receiver", e)
-        }
+        unregisterMessages(service)
 
         return true
+    }
+
+    private fun unregisterMessages(service: Service) {
+        try {
+            service.unregisterReceiver(mMsgReceive)
+        } catch (_: IllegalArgumentException) {
+            // Not registered
+        }
+    }
+
+    /** Stops only the core and waits for it; tunnel, notification and message receiver stay. */
+    fun stopCoreForRestart() {
+        connectionTestScope.coroutineContext.cancelChildren()
+        unblockJob?.cancel()
+        synchronized(launchLock) {
+            if (!isRunning()) return
+            try {
+                coreController.stopLoop()
+            } catch (e: Exception) {
+                LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to stop core for restart", e)
+            }
+        }
+    }
+
+    /**
+     * Keeps the session open without a core, tells the user, and keeps trying to connect.
+     *
+     * @return False if there is nothing to hold, because a core is running or no service is left.
+     */
+    fun block(): Boolean {
+        val service = getService() ?: return false
+        if (isRunning()) return false
+        LogUtil.w(AppConfig.TAG, "StartCore-Manager: Kill switch is holding the traffic")
+        isBlocked = true
+        MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_BLOCKED, "")
+        NotificationManager.showBlocked()
+        unblockJob?.cancel()
+        unblockJob = connectionTestScope.launch {
+            var wait = UNBLOCK_FIRST_RETRY_MS
+            while (isBlocked) {
+                delay(wait)
+                wait = (wait * 2).coerceAtMost(UNBLOCK_MAX_RETRY_MS)
+                if (tryUnblock()) break
+            }
+        }
+        return true
+    }
+
+    /** @return True if there is nothing left to wait for. */
+    private fun tryUnblock(): Boolean {
+        synchronized(launchLock) {
+            val service = getService() ?: return true
+            if (!isBlocked || isRunning()) return true
+            return try {
+                launchCore(service, currentVpnInterface, isReload = true)
+                true
+            } catch (e: Exception) {
+                // Stopped by the user in the meantime.
+                if (!isBlocked) return true
+                LogUtil.w(AppConfig.TAG, "StartCore-Manager: Still blocked", e)
+                NotificationManager.showBlocked()
+                false
+            }
+        }
     }
 
     /**
@@ -255,8 +347,10 @@ object CoreServiceManager {
     private fun reloadCore(): Boolean {
         if (isReloading) return false
         val service = getService() ?: return false
+        if (isBlocked) return tryUnblock()
         if (!isRunning()) return false
 
+        val stopsBefore = stopCount
         return try {
             val tunFd = currentVpnInterface
 
@@ -264,15 +358,23 @@ object CoreServiceManager {
             connectionTestScope.coroutineContext.cancelChildren()
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload start...")
 
-            coreController.stopLoop()
-            launchCore(service, tunFd, isReload = true)
+            synchronized(launchLock) {
+                coreController.stopLoop()
+                launchCore(service, tunFd, isReload = true)
+            }
 
             LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core reload finished")
             true
         } catch (e: Exception) {
+            if (stopCount != stopsBefore) return false
             val message = e.message?.takeUnless { it.isBlank() } ?: e.javaClass.simpleName
             LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to reload core: $message", e)
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, message)
+            // Without this the tunnel would stay up with nothing behind it: no internet, while the app
+            // says it is not connected. On the main thread, because stopping ends the calling monitor.
+            Handler(Looper.getMainLooper()).post {
+                if (stopCount == stopsBefore && !isRunning()) serviceControl?.get()?.onCoreLost()
+            }
             false
         } finally {
             isReloading = false
@@ -482,6 +584,8 @@ object CoreServiceManager {
                     if (isRunning()) {
                         MessageHelper.sendMsg2UI(serviceControl.getService(), AppConfig.MSG_STATE_RUNNING, "")
                         NotificationManager.publishTraffic()
+                    } else if (isBlocked) {
+                        MessageHelper.sendMsg2UI(serviceControl.getService(), AppConfig.MSG_STATE_BLOCKED, "")
                     } else {
                         MessageHelper.sendMsg2UI(serviceControl.getService(), AppConfig.MSG_STATE_NOT_RUNNING, "")
                     }
@@ -509,9 +613,11 @@ object CoreServiceManager {
                     val pendingResult = goAsync()
                     CoroutineScope(Dispatchers.Default).launch {
                         try {
-                            serviceControl.stopService()
-                            delay(500L)
-                            LauncherManager.startService(serviceControl.getService())
+                            if (!serviceControl.restartKeepingTunnel()) {
+                                serviceControl.stopService()
+                                delay(500L)
+                                LauncherManager.startService(serviceControl.getService())
+                            }
                         } finally {
                             pendingResult.finish()
                         }

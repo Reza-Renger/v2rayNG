@@ -143,6 +143,19 @@ def tap(text, seconds=20, partial=False):
     press(wait(text, seconds, partial))
 
 
+def tab(text):
+    """The tabs are at the bottom; pages may show the same word further up."""
+    wait(text)
+    press(max((n for n in nodes() if label(n) == text), key=lambda n: center(n)[1]))
+
+
+def first_switch():
+    switch = next((n for n in nodes() if n.get("checkable") == "true"), None)
+    if switch is None:
+        raise AssertionError("there is no switch on this page")
+    return switch
+
+
 def screenshot(name):
     from PIL import Image
     path = f"{OUT}/{name}.png"
@@ -175,18 +188,27 @@ def open_app():
     time.sleep(4)
 
 
-def import_server(port, name):
-    link = f"socks://Og==@{HOST}:{port}#{name}"
+def share(link):
     shell(f"am start -n {APP}/com.v2ray.ang.ui.UrlSchemeActivity -a android.intent.action.SEND "
           f"-t text/plain --es android.intent.extra.TEXT '{link}'")
     time.sleep(4)
 
 
 def import_servers():
-    import_server(FIRST, "Germany-First")
-    import_server(SECOND, "Finland-Second")
+    share(f"socks://Og==@{HOST}:{FIRST}#Germany-First")
+    share(f"socks://Og==@{HOST}:{SECOND}#Finland-Second")
     open_app()
     wait("Germany-First", 30)
+
+
+def import_raw_json_link():
+    """Panels write links like this one, which is not a valid address."""
+    share('vless://11111111-1111-4111-8111-111111111111@192.0.2.1:443?type=xhttp&security=tls'
+          '&extra={"xPaddingBytes":"100-1000"}#Raw-Json')
+    open_app()
+    tab("Servers")
+    wait("Raw-Json", 20)
+    tab("Home")
 
 
 def connect():
@@ -197,10 +219,7 @@ def connect():
 
 
 def two_stage():
-    switch = next((n for n in nodes() if n.get("checkable") == "true"), None)
-    if switch is None:
-        raise AssertionError("the two-stage switch is missing")
-    press(switch)
+    press(first_switch())
     wait("Choose the second server")
     screenshot("picker")
     if find("Germany-First") is not None:
@@ -226,7 +245,7 @@ def two_stage():
 
 def chain_is_strict():
     """Back to one server: the one that was used before the second stage was added."""
-    press(next(n for n in nodes() if n.get("checkable") == "true"))
+    press(first_switch())
     wait("Server", 20)
     if find("Finland-Second") is not None:
         raise AssertionError("turning off did not go back to the first server")
@@ -238,8 +257,50 @@ def disconnect():
     wait("Not connected", 30)
 
 
+def has_internet():
+    """Asks a public address for an answer. Private ones may go around the VPN on purpose, and a mere
+    connection proves nothing, because the tunnel can accept it on the phone itself."""
+    # The shell is an ordinary user of the VPN, unlike gorbeNG itself.
+    return "HTTP/" in shell("printf 'HEAD / HTTP/1.0\\r\\nHost: one.one.one.one\\r\\n\\r\\n'"
+                            " | timeout 10 nc -w 6 1.1.1.1 80 2>/dev/null")
+
+
+def kill_switch():
+    """A server whose settings the core refuses must leave the phone without internet, not without VPN."""
+    if not has_internet():
+        raise AssertionError("the check itself does not work: no connection without a VPN")
+    tab("Settings")
+    wait("Kill switch")
+    press(first_switch())
+    screenshot("kill-switch")
+    share("vless://11111111-1111-4111-8111-111111111111@192.0.2.2:443?type=tcp&encryption=broken#Broken")
+    open_app()
+    tab("Servers")
+    tap("Broken")
+    tab("Home")
+    tap("Connect")
+    wait("Internet is blocked", 40)
+    screenshot("home-blocked")
+    if has_internet():
+        raise AssertionError("traffic still leaves the phone while it is said to be blocked")
+    tap("Allow internet without VPN")
+    wait("Not connected", 30)
+    time.sleep(2)
+    if not has_internet():
+        raise AssertionError("the internet did not come back after it was allowed")
+    tab("Servers")
+    tap("Germany-First")
+    tab("Home")
+    tap("Connect")
+    wait("Connected", 60)
+    disconnect()
+    tab("Settings")
+    press(first_switch())
+    tab("Home")
+
+
 def search():
-    tap("Servers")
+    tab("Servers")
     wait("Finland-Second")
     screenshot("servers")
     press(next(n for n in nodes() if "earch" in label(n)))
@@ -258,26 +319,32 @@ def search():
 
 def pages():
     open_app()
-    tap("Subscriptions")
+    tab("Subscriptions")
     wait("Add and get servers")
     screenshot("subscriptions")
-    tap("Settings")
+    tab("Settings")
     wait("Appearance")
     screenshot("settings")
-    tap("Tools", partial=True)
+    shell("input swipe 500 1700 500 500 400")
+    time.sleep(1)
+    screenshot("settings-more")
+    tap("Tools")
     wait("Speed test")
     screenshot("tools")
     shell("input keyevent BACK")
     time.sleep(1)
+    tab("Home")
 
 
 def themes():
     for theme in ("Dark", "AMOLED"):
-        tap("Settings")
+        tab("Settings")
         tap(theme)
-        tap("Home")
+        tab("Home")
         screenshot(f"home-{theme.lower()}")
-    tap("Settings")
+        tab("Servers")
+        screenshot(f"servers-{theme.lower()}")
+    tab("Settings")
     tap("Light")
 
 
@@ -285,9 +352,9 @@ def persian():
     shell(f"cmd locale set-app-locales {APP} --locales fa")
     time.sleep(4)
     open_app()
-    tap("\u062E\u0627\u0646\u0647")
+    tab("\u062E\u0627\u0646\u0647")
     screenshot("home-persian")
-    tap("\u062A\u0646\u0638\u06CC\u0645\u0627\u062A")
+    tab("\u062A\u0646\u0638\u06CC\u0645\u0627\u062A")
     screenshot("settings-persian")
 
 
@@ -319,6 +386,8 @@ def main():
                     screenshot("home-two-stage")
                     step("turn two-stage off", chain_is_strict)
                 step("disconnect", disconnect)
+            step("link with raw JSON", import_raw_json_link)
+            step("kill switch", kill_switch)
             step("search", search)
         step("pages", pages)
         step("themes", themes)

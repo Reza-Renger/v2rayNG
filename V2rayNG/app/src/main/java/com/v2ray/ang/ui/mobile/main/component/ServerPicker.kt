@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -14,9 +15,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,9 +36,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.v2ray.ang.R
 import com.v2ray.ang.ui.mobile.compose.ControlShape
-import com.v2ray.ang.ui.mobile.compose.FlagIcon
+import com.v2ray.ang.ui.mobile.compose.FlagBadge
 import com.v2ray.ang.ui.mobile.compose.PingText
-import com.v2ray.ang.ui.mobile.compose.ProtocolTag
 
 /** Arabic and Persian keyboards produce different letters for the same word. */
 internal fun normalizeForSearch(text: String): String = text.lowercase()
@@ -50,6 +52,32 @@ internal fun matchesAllWords(text: String, query: String): Boolean {
 
 internal fun ServerRowUiModel.matchesSearch(query: String): Boolean =
     matchesAllWords("$remarks ${profile.server.orEmpty()} ${profile.configType.name}", query)
+
+@Composable
+internal fun SearchBox(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    TextField(
+        value = query,
+        onValueChange = onQueryChange,
+        placeholder = { Text(stringResource(R.string.gb_search_servers), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = { Icon(painterResource(R.drawable.ic_search_24dp), contentDescription = null) },
+        trailingIcon = if (query.isEmpty()) null else {
+            {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(painterResource(R.drawable.ic_gb_close), contentDescription = stringResource(R.string.gb_clear))
+                }
+            }
+        },
+        singleLine = true,
+        shape = ControlShape,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surface,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent
+        ),
+        modifier = modifier.fillMaxWidth()
+    )
+}
 
 /** Full-screen list with a search box; one tap picks a server. */
 @Composable
@@ -87,16 +115,10 @@ internal fun ServerPicker(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text(stringResource(R.string.gb_search_servers)) },
-                    leadingIcon = { Icon(painterResource(R.drawable.ic_search_24dp), contentDescription = null) },
-                    singleLine = true,
-                    shape = ControlShape,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                SearchBox(
+                    query = query,
+                    onQueryChange = { query = it },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                 )
                 if (visible.isEmpty()) {
                     Text(
@@ -119,7 +141,7 @@ internal fun ServerPicker(
     }
 }
 
-/** Flag, name, protocol and ping in one line of fixed height. */
+/** Flag, name with protocol, and ping; every row has the same height. */
 @Composable
 internal fun CompactServerRow(
     row: ServerRowUiModel,
@@ -134,20 +156,29 @@ internal fun CompactServerRow(
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface.copy(alpha = 0f)
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
+            modifier = Modifier
+                .heightIn(min = 60.dp)
+                .padding(horizontal = 8.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            FlagIcon(row.countryCode)
-            Text(
-                text = row.displayName,
-                modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            ProtocolTag(row.profile.configType.name)
+            FlagBadge(row.countryCode)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = row.displayName,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = row.typeDescription,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
             PingText(row.testDelayMillis)
         }
     }

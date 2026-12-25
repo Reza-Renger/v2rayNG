@@ -29,7 +29,6 @@
     <string name="gb_chain_same_server">This server is already stage 1. Choose another one.</string>
     <string name="gb_chain_unsupported">One of the two servers can’t be used in a two-stage connection.</string>
     <string name="gb_chain_same_address">Both servers have the same address. Such pairs usually don’t connect. Use it anyway?</string>
-    <string name="gb_traffic">Traffic</string>
     <string name="gb_download">Download</string>
     <string name="gb_upload">Upload</string>
     <string name="gb_total">Total %1$s</string>
@@ -88,4 +87,17 @@
     <string name="gb_scan_use">Use</string>
     <string name="gb_scan_saved">A copy of your server with this address was added and selected.</string>
     <string name="gb_scan_not_usable">The selected server can’t use a Cloudflare address.</string>
+    <string name="gb_sub_ready_partly">%1$d servers ready. %2$d links could not be used (%3$s).</string>
+    <string name="gb_blocked_title">Internet is blocked</string>
+    <string name="gb_blocked_text">The VPN could not connect. The kill switch stops all traffic and gorbeNG keeps trying.</string>
+    <string name="gb_blocked_allow">Allow internet without VPN</string>
+    <string name="gb_kill_switch">Kill switch</string>
+    <string name="gb_kill_switch_text">If the VPN fails to connect or restarts, no traffic leaves the phone until it is back or you turn it off.</string>
+    <string name="gb_kill_switch_vpn_only">Works only in VPN mode.</string>
+    <string name="gb_kill_switch_system">Complete protection</string>
+    <string name="gb_kill_switch_system_text">Also covers a restart of the phone and an app that was closed by Android. Press the gear next to gorbeNG, then turn on “Always-on VPN” and “Block connections without VPN”.</string>
+    <string name="gb_try_another">Choose another server</string>
+    <string name="gb_settings_advanced">Advanced settings</string>
+    <string name="gb_settings_logs">Logs</string>
+    <string name="gb_clear">Clear</string>
 </resources>

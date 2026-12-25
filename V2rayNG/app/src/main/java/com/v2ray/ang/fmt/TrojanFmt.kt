@@ -5,6 +5,8 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
 import com.v2ray.ang.extension.idnHost
+import com.v2ray.ang.extension.linkPort
+import com.v2ray.ang.extension.linkUserInfo
 import com.v2ray.ang.util.Utils
 import java.net.URI
 
@@ -19,10 +21,10 @@ object TrojanFmt : FmtBase() {
         val config = ProfileItem.create(EConfigType.TROJAN)
 
         val uri = URI(Utils.fixIllegalUrl(str))
-        config.remarks = Utils.decodeURIComponent(uri.fragment.orEmpty()).let { it.ifEmpty { "none" } }
+        config.remarks = Utils.decodeURIComponent(uri.rawFragment.orEmpty()).let { it.ifEmpty { "none" } }
         config.server = uri.idnHost
-        config.serverPort = uri.port.toString()
-        config.password = uri.userInfo
+        config.serverPort = uri.linkPort.toString()
+        config.password = uri.linkUserInfo
 
         if (uri.rawQuery.isNullOrEmpty()) {
             config.network = NetworkType.TCP.type

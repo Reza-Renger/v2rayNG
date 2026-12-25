@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +42,7 @@ import com.v2ray.ang.ui.mobile.compose.AppCard
 import com.v2ray.ang.ui.mobile.compose.CardTitle
 import com.v2ray.ang.ui.mobile.compose.ControlShape
 import com.v2ray.ang.ui.mobile.compose.DeleteConfirmDialog
+import com.v2ray.ang.ui.mobile.compose.IconBadge
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.SubscriptionsViewModel
@@ -171,12 +173,15 @@ private fun SubscriptionCard(
     AppCard(modifier) {
         Row(
             modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            IconBadge(R.drawable.ic_cloud_download_24dp)
             Column(Modifier.weight(1f)) {
                 Text(
                     text = subscription.remarks,
                     style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

@@ -86,7 +86,14 @@ class CoreVpnService : VpnService(), ServiceControl {
             LogUtil.w(AppConfig.TAG, "StartCore-VPN: Start already in progress")
             return START_NOT_STICKY
         }
+        // Android starts an always-on VPN again although it is running. That must not disturb the session.
+        if (isRunning && CoreServiceManager.isRunning()) {
+            LogUtil.i(AppConfig.TAG, "StartCore-VPN: Already running")
+            return START_STICKY
+        }
         LogUtil.i(AppConfig.TAG, "StartCore-VPN: Service command received, systemVpnStart=$isSystemVpnStart")
+        // Connecting again from the blocked state: the automatic retry must not run at the same time.
+        if (CoreServiceManager.isBlocked) CoreServiceManager.stopCoreForRestart()
         if (!setupVpnService()) {
             unlockStart()
             // Stop service if setup fails to avoid infinite restart loops (START_STICKY)
@@ -108,7 +115,7 @@ class CoreVpnService : VpnService(), ServiceControl {
         }
         if (!CoreServiceManager.startCoreLoop(mInterface)) {
             LogUtil.e(AppConfig.TAG, "StartCore-VPN: Failed to start core loop")
-            stopAllService()
+            onCoreLost()
             return
         }
 
@@ -118,6 +125,25 @@ class CoreVpnService : VpnService(), ServiceControl {
 
     override fun stopService() {
         stopAllService(true)
+    }
+
+    /** With the kill switch the interface stays up without a core behind it, so traffic goes nowhere. */
+    override fun onCoreLost() {
+        if (isRunning && SettingsManager.isKillSwitchEnabled() && CoreServiceManager.block()) {
+            // Connect has to work again from the blocked state.
+            unlockStart()
+        } else {
+            stopAllService()
+        }
+    }
+
+    override fun restartKeepingTunnel(): Boolean {
+        if (!isRunning || !SettingsManager.isKillSwitchEnabled()) return false
+        LogUtil.i(AppConfig.TAG, "StartCore-VPN: Restarting behind the kill switch")
+        CoreServiceManager.stopCoreForRestart()
+        SettingsManager.refreshRuntimeSocksPort()
+        if (setupVpnService()) startService() else stopAllService()
+        return true
     }
 
     override fun vpnProtect(socket: Int): Boolean {
@@ -144,6 +170,10 @@ class CoreVpnService : VpnService(), ServiceControl {
             return false
         }
 
+        // Left over when this start replaces a blocked or restarted session.
+        tun2SocksService?.stopTun2Socks()
+        tun2SocksService = null
+
         if (configureVpnService() != true) {
             LogUtil.e(AppConfig.TAG, "StartCore-VPN: Configuration failed")
             return false
@@ -166,22 +196,21 @@ class CoreVpnService : VpnService(), ServiceControl {
         // Configure app-specific settings (session name and per-app proxy)
         configurePerAppProxy(builder)
 
-        // Close the old interface since the parameters have been changed
-        try {
-            if (::mInterface.isInitialized) {
-                mInterface.close()
-            }
-        } catch (e: Exception) {
-            LogUtil.w(AppConfig.TAG, "Failed to close old interface", e)
-        }
-
         // Configure platform-specific features
         configurePlatformFeatures(builder)
 
         // Create a new interface using the builder and save the parameters
+        // The old interface is closed only after the new one has replaced it: closing it first would let
+        // traffic out for a moment.
+        val previous = if (::mInterface.isInitialized) mInterface else null
         try {
             mInterface = builder.establish()!!
             isRunning = true
+            try {
+                previous?.close()
+            } catch (e: Exception) {
+                LogUtil.w(AppConfig.TAG, "Failed to close old interface", e)
+            }
             return true
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to establish VPN interface", e)

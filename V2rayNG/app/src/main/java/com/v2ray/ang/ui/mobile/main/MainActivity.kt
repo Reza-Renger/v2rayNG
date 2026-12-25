@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.KeyEvent
 import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
@@ -135,6 +136,13 @@ open class MainActivity : HelperBaseComponentActivity() {
     private fun handleMainAction(action: MainAction) {
         when (action) {
             MainAction.ToggleService -> handleFabAction()
+            MainAction.StopBlocking -> LauncherManager.stopService(this)
+            MainAction.OpenVpnSettings -> openVpnSettings()
+            is MainAction.SetKillSwitch -> {
+                mainViewModel.setKillSwitch(action.enabled)
+                if (!action.enabled && mainViewModel.uiState.value.isBlocked) LauncherManager.stopService(this)
+            }
+
             MainAction.TestCurrentServer -> handleLayoutTestClick()
             MainAction.ImportQRcode -> qrScanner.launch(Unit)
             MainAction.ImportConfigLocal -> importConfigLocal()
@@ -187,6 +195,15 @@ open class MainActivity : HelperBaseComponentActivity() {
             LauncherManager.stopService(this)
         } else {
             requestServiceStart()
+        }
+    }
+
+    private fun openVpnSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_VPN_SETTINGS))
+        } catch (e: RuntimeException) {
+            LogUtil.e(AppConfig.TAG, "Cannot open system VPN settings", e)
+            toast(R.string.toast_system_vpn_settings_unavailable)
         }
     }
 

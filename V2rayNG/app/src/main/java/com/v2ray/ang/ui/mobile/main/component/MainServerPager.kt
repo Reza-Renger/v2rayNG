@@ -1,15 +1,14 @@
 package com.v2ray.ang.ui.mobile.main.component
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -24,6 +23,7 @@ import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +36,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,20 +49,19 @@ import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.moveItem
 import com.v2ray.ang.extension.nullIfBlank
 import com.v2ray.ang.handler.AngConfigManager
-import com.v2ray.ang.ui.mobile.compose.FlagIcon
-import com.v2ray.ang.ui.mobile.compose.ItemDivider
+import com.v2ray.ang.ui.mobile.compose.CardShape
+import com.v2ray.ang.ui.mobile.compose.FlagBadge
 import com.v2ray.ang.ui.mobile.compose.PingText
-import com.v2ray.ang.ui.mobile.compose.ProtocolTag
 import com.v2ray.ang.ui.mobile.compose.ReorderableGridItem
 import com.v2ray.ang.ui.mobile.compose.ReorderableListItem
 import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.util.CountryDetector
 import com.v2ray.ang.vm.MainViewModel
+import kotlin.math.abs
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyGridState
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import kotlin.math.abs
 
 internal data class ServerRowUiModel(
     val guid: String,
@@ -286,12 +286,11 @@ private fun ServerListPage(
                         key = row.guid
                     ) { isDragging ->
                         val itemScope = this
-                        // ReorderableItem is a Box, so a bare divider would be drawn over the top of the
-                        // row (including the first one); the Column puts it below the row instead.
                         Column {
                             ReorderableListItem(
                                 scope = itemScope,
-                                isDragging = isDragging
+                                isDragging = isDragging,
+                                color = Color.Transparent
                             ) {
                                 ServerItemRow(
                                     row = row,
@@ -299,7 +298,6 @@ private fun ServerListPage(
                                     actions = actions
                                 )
                             }
-                            ItemDivider()
                         }
                     }
                 } else {
@@ -308,7 +306,6 @@ private fun ServerListPage(
                         isSelected = row.guid == selectedGuid,
                         actions = actions
                     )
-                    ItemDivider()
                 }
             }
         }
@@ -377,7 +374,6 @@ private fun ServerItemColumn(
             doubleColumnDisplay = doubleColumnDisplay,
             actions = actions
         )
-        ItemDivider()
     }
 }
 
@@ -393,42 +389,58 @@ private fun ServerListItem(
     } else {
         null
     }
-    Row(
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        onClick = { actions.select(row.guid) },
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
+            .padding(horizontal = if (doubleColumnDisplay) 4.dp else 16.dp, vertical = 4.dp)
             .semantics {
                 if (selectedStateDescription != null) {
                     stateDescription = selectedStateDescription
                 }
-            }
-            .clickable { actions.select(row.guid) }
-            .padding(start = 16.dp, end = 4.dp, top = 10.dp, bottom = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically
+            },
+        shape = CardShape,
+        color = if (isSelected) colors.primaryContainer else colors.surface,
+        // Always there, so selecting a row never changes its size.
+        border = BorderStroke(1.5.dp, if (isSelected) colors.primary else Color.Transparent)
     ) {
-        if (!doubleColumnDisplay) FlagIcon(row.countryCode)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                text = row.displayName,
-                style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph),
-                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (!row.isNotice) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    ProtocolTag(row.typeDescription, Modifier.weight(1f, fill = false))
-                    PingText(row.testDelayMillis)
+        Row(
+            modifier = Modifier
+                .heightIn(min = 68.dp)
+                .padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (!doubleColumnDisplay) FlagBadge(row.countryCode)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = row.displayName,
+                    style = MaterialTheme.typography.bodyLarge.copy(lineBreak = LineBreak.Paragraph),
+                    fontWeight = FontWeight.Medium,
+                    color = if (isSelected) colors.onPrimaryContainer else colors.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (!row.isNotice) {
+                    Text(
+                        text = row.typeDescription,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (doubleColumnDisplay) PingText(row.testDelayMillis)
                 }
             }
-        }
-        IconButton(onClick = { actions.more(row.guid, row.profile) }) {
-            Icon(
-                painterResource(R.drawable.ic_more_vert_24dp),
-                stringResource(R.string.acc_more),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            if (!doubleColumnDisplay && !row.isNotice) PingText(row.testDelayMillis)
+            IconButton(onClick = { actions.more(row.guid, row.profile) }) {
+                Icon(
+                    painterResource(R.drawable.ic_more_vert_24dp),
+                    stringResource(R.string.acc_more),
+                    tint = colors.onSurfaceVariant
+                )
+            }
         }
     }
 }

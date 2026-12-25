@@ -43,7 +43,7 @@ open class FmtBase {
     fun getQueryParam(uri: URI): Map<String, String> {
         // Split each pair on the first '=' only: RFC 3986 allows '=' inside a query value
         // (e.g. path=/ws?ed=2048 or base64 padding). Pairs without '=' carry no value; skip them.
-        return uri.rawQuery.split("&")
+        return uri.rawQuery.orEmpty().split("&")
             .filter { it.contains("=") }
             .associate { it.split("=", limit = 2).let { (k, v) -> k to Utils.decodeURIComponent(v) } }
     }

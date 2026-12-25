@@ -35,4 +35,16 @@ interface ServiceControl {
      * @return True if the networks were accepted.
      */
     fun setUnderlyingNetworks(networks: Array<Network>?): Boolean = false
+
+    /**
+     * Restarts with new settings without ever giving up the tunnel, so nothing leaks in between.
+     *
+     * @return False if this run mode or the settings do not ask for that; the caller then stops and starts.
+     */
+    fun restartKeepingTunnel(): Boolean = false
+
+    /**
+     * Called when the core of a running session could not be brought back.
+     */
+    fun onCoreLost() = stopService()
 }

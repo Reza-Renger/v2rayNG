@@ -37,6 +37,9 @@ data class MainUiState(
     val twoStage: TwoStageManager.State = TwoStageManager.State(),
     /** Set from the tap on Connect until the service answers. */
     val isStarting: Boolean = false,
+    /** The kill switch holds all traffic because the VPN could not connect. */
+    val isBlocked: Boolean = false,
+    val killSwitch: Boolean = false,
     /** Result of the latest check of this session; null until a server has answered or failed. */
     val lastConnection: ConnectionTestResult? = null,
 )
@@ -64,6 +67,9 @@ sealed interface MainAction {
     data object Initialize : MainAction
     data object RefreshGroups : MainAction
     data object ToggleService : MainAction
+    data object StopBlocking : MainAction
+    data class SetKillSwitch(val enabled: Boolean) : MainAction
+    data object OpenVpnSettings : MainAction
     data object TestCurrentServer : MainAction
     data object TestAllServers : MainAction
     data object TestRealAllServers : MainAction
@@ -110,6 +116,7 @@ sealed class MainServiceEvent {
     data object StateStartSuccess : MainServiceEvent()
     data class StateStartFailure(val message: String? = null) : MainServiceEvent()
     data object StateStopSuccess : MainServiceEvent()
+    data object StateBlocked : MainServiceEvent()
     data class MeasureDelayResult(val result: ConnectionTestResult, val requestId: String) : MainServiceEvent()
     data class MeasureDelayCancelled(val requestId: String) : MainServiceEvent()
     data class MeasureConfigSuccess(val result: RealPingResult, val requestId: String) : MainServiceEvent()

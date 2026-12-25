@@ -5,6 +5,8 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
 import com.v2ray.ang.extension.idnHost
+import com.v2ray.ang.extension.linkPort
+import com.v2ray.ang.extension.linkUserInfo
 import com.v2ray.ang.extension.nullIfBlank
 import com.v2ray.ang.util.Utils
 import java.net.URI
@@ -19,10 +21,10 @@ object MasqueFmt : FmtBase() {
 
         getItemFormQuery(config, queryParam)
 
-        config.remarks = Utils.decodeURIComponent(uri.fragment.orEmpty()).let { it.ifEmpty { "none" } }
+        config.remarks = Utils.decodeURIComponent(uri.rawFragment.orEmpty()).let { it.ifEmpty { "none" } }
         config.server = uri.idnHost
-        config.serverPort = uri.port.toString()
-        config.secretKey = uri.userInfo.orEmpty()
+        config.serverPort = uri.linkPort.toString()
+        config.secretKey = uri.linkUserInfo.orEmpty()
         config.publicKey = queryParam["publickey"].orEmpty()
         config.security = AppConfig.TLS
         config.network = NetworkType.MASQUE.type

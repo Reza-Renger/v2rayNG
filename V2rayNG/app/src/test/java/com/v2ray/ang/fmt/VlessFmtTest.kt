@@ -5,7 +5,6 @@ import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class VlessFmtTest {
@@ -30,11 +29,13 @@ class VlessFmtTest {
     }
 
     @Test
-    fun parseVlessWithoutQueryParamsReturnsNull() {
+    fun parseVlessWithoutQueryParams() {
         val uri = "vless://12345678-1234-1234-1234-1234567890ab@vless.example.com:443"
-        val profile = VlessFmt.parse(uri)
+        val profile = requireNotNull(VlessFmt.parse(uri))
 
-        assertNull(profile)
+        assertEquals("vless.example.com", profile.server)
+        assertEquals("443", profile.serverPort)
+        assertEquals("none", profile.method)
     }
 
     @Test

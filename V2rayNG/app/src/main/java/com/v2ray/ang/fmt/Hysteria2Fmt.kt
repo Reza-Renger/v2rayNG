@@ -6,6 +6,8 @@ import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
 import com.v2ray.ang.extension.idnHost
 import com.v2ray.ang.extension.isNotNullEmpty
+import com.v2ray.ang.extension.linkPort
+import com.v2ray.ang.extension.linkUserInfo
 import com.v2ray.ang.extension.nullIfBlank
 import com.v2ray.ang.util.Utils
 import java.net.URI
@@ -21,10 +23,10 @@ object Hysteria2Fmt : FmtBase() {
         val config = ProfileItem.create(EConfigType.HYSTERIA2)
 
         val uri = URI(Utils.fixIllegalUrl(str))
-        config.remarks = Utils.decodeURIComponent(uri.fragment.orEmpty()).let { it.ifEmpty { "none" } }
+        config.remarks = Utils.decodeURIComponent(uri.rawFragment.orEmpty()).let { it.ifEmpty { "none" } }
         config.server = uri.idnHost
-        config.serverPort = (if (uri.port == -1) AppConfig.DEFAULT_PORT else uri.port).toString()
-        config.password = uri.userInfo
+        config.serverPort = (if (uri.linkPort == -1) AppConfig.DEFAULT_PORT else uri.linkPort).toString()
+        config.password = uri.linkUserInfo
         config.security = AppConfig.TLS
         config.network = NetworkType.HYSTERIA.type
 

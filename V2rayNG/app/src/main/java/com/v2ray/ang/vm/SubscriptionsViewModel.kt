@@ -146,7 +146,9 @@ class SubscriptionsViewModel private constructor(application: Application, loadI
                 reload()
                 onAdded()
                 if (added.configCount > 0) {
-                    toastSuccess(getString(R.string.gb_sub_ready, added.name, added.configCount))
+                    val skipped = SubscriptionQuickAdd.describeUnsupported(added.unsupportedLinks)
+                    if (skipped == null) toastSuccess(getString(R.string.gb_sub_ready, added.name, added.configCount))
+                    else toast(getString(R.string.gb_sub_ready_partly, added.configCount, added.unsupportedLinks.size, skipped))
                 } else {
                     toastError(getString(R.string.gb_sub_fetch_failed, added.name))
                 }

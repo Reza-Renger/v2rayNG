@@ -132,6 +132,18 @@ object NotificationManager {
         service.startForeground(NOTIFICATION_ID, mBuilder?.build())
     }
 
+    /** Replaces the server name by the reason why there is no internet. Stop and Restart stay available. */
+    fun showBlocked() {
+        val service = getService() ?: return
+        speedNotificationJob?.cancel()
+        speedNotificationJob = null
+        traffic = null
+        showNotification(null)
+        mBuilder?.setContentTitle(service.getString(R.string.gb_blocked_title))
+            ?.setContentText(service.getString(R.string.gb_blocked_text))
+        service.startForeground(NOTIFICATION_ID, mBuilder?.build())
+    }
+
     /**
      * Fulfills or refreshes the foreground-service contract before a start command can
      * return early. A duplicate startForegroundService call still requires the service

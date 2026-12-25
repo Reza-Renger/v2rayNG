@@ -4,6 +4,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.util.Utils
 import java.io.Serializable
 import java.net.URI
 import java.util.Locale
@@ -35,8 +36,22 @@ fun Long.toTrafficString(): String {
     return String.format(Locale.getDefault(), "%.1f %s", size, units[unitIndex])
 }
 
+/**
+ * [URI] leaves host, port and user info empty when a host name is not strictly valid, such as
+ * my_server.com or a name in another script. The raw authority still has all of them.
+ */
+private val URI.rawHostAndPort: String
+    get() = rawAuthority.orEmpty().substringAfterLast('@')
+
 val URI.idnHost: String
-    get() = host?.replace("[", "")?.replace("]", "").orEmpty()
+    get() = (host ?: rawHostAndPort.substringBeforeLast(':')).replace("[", "").replace("]", "")
+
+val URI.linkPort: Int
+    get() = if (host != null) port else rawHostAndPort.substringAfterLast(':', "").toIntOrNull() ?: -1
+
+val URI.linkUserInfo: String?
+    get() = if (host != null) userInfo
+    else rawAuthority?.substringBeforeLast('@', "")?.takeIf { it.isNotEmpty() }?.let(Utils::decodeURIComponent)
 
 /**
  * Retrieves a serializable object from the Bundle.

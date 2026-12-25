@@ -2,7 +2,6 @@ package com.v2ray.ang.util
 
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.LOOPBACK
-import com.v2ray.ang.BuildConfig
 import com.v2ray.ang.dto.UrlContentRequest
 import okhttp3.Credentials
 import okhttp3.Headers
@@ -163,7 +162,9 @@ object HttpUtil {
             if (currentUrl == null) continue
             val client = buildOkHttpClient(request.timeout, request.httpPort, request.proxyUsername, request.proxyPassword, followRedirects = false)
             val finalUserAgent = if (request.userAgent.isNullOrBlank()) {
-                "v2rayNG/${BuildConfig.VERSION_NAME}"
+                // Panels choose the format by this name. This one gets plain links, which can be edited and
+                // used in a two-stage connection; a newer version gets whole Xray configs instead.
+                AppConfig.SUBSCRIPTION_USER_AGENT
             } else {
                 request.userAgent
             }

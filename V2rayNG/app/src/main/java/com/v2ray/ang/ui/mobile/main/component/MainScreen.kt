@@ -4,14 +4,17 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -19,6 +22,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +34,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -38,9 +43,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.v2ray.ang.R
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
 import com.v2ray.ang.ui.mobile.compose.QRCodeDialog
 import com.v2ray.ang.ui.mobile.compose.SubscriptionUpdateDialog
+import com.v2ray.ang.ui.mobile.compose.successColor
 import com.v2ray.ang.ui.mobile.main.MainAction
 import com.v2ray.ang.ui.mobile.main.MainStatus
 import com.v2ray.ang.ui.mobile.main.MainUiState
@@ -69,15 +76,16 @@ fun MainScreen(
     val shareQRCodeBitmap = uiState.shareQRCodeBitmap
 
     val scope = rememberCoroutineScope()
-    var showSearch by rememberSaveable { mutableStateOf(false) }
     val searchQuery = uiState.searchQuery
-    val closeSearch = {
-        onAction(MainAction.Search(""))
-        showSearch = false
+    // The field keeps its own text: one that came back late from the view model would move the cursor.
+    var searchText by rememberSaveable { mutableStateOf(searchQuery) }
+    val search = { text: String ->
+        searchText = text
+        onAction(MainAction.Search(text))
     }
-    BackHandler(enabled = tab != MainTab.Home || showSearch) {
-        if (tab == MainTab.Servers && showSearch) {
-            closeSearch()
+    BackHandler(enabled = tab != MainTab.Home) {
+        if (tab == MainTab.Servers && searchText.isNotEmpty()) {
+            search("")
         } else {
             tab = MainTab.Home
         }
@@ -185,11 +193,6 @@ fun MainScreen(
             if (tab == MainTab.Servers) {
                 MainTopBar(
                     isLoading = isLoading,
-                    showSearch = showSearch,
-                    searchQuery = searchQuery,
-                    onSearchQueryChange = { onAction(MainAction.Search(it)) },
-                    onSearchClose = closeSearch,
-                    onSearchToggle = { show: Boolean -> showSearch = show },
                     onAction = onAction,
                     onMoreMenuAction = { action ->
                         when (action) {
@@ -213,15 +216,11 @@ fun MainScreen(
                     title = if (tab == MainTab.Home) stringResource(R.string.app_name) else stringResource(tab.labelRes),
                     onBackClick = {},
                     isLoading = isLoading || subscriptionsLoading,
-                    navigationIcon = {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_gb_cat),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier
-                                .padding(start = 16.dp, end = 8.dp)
-                                .size(26.dp)
-                        )
+                    navigationIcon = { TopBarCat() },
+                    actions = {
+                        // The switch has no effect in the other run modes, so it is not promised there.
+                        val holdsTraffic = remember(tab, uiState.killSwitch) { SettingsManager.isKillSwitchEnabled() }
+                        if (tab == MainTab.Home && holdsTraffic) KillSwitchChip { tab = MainTab.Settings }
                     }
                 )
             }
@@ -259,6 +258,11 @@ fun MainScreen(
             )
 
             MainTab.Servers -> Column(content.fillMaxSize()) {
+                SearchBox(
+                    query = searchText,
+                    onQueryChange = search,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp)
+                )
                 if (groups.size > 1) {
                     GroupTabBar(
                         groups = groups,
@@ -314,7 +318,7 @@ fun MainScreen(
                 modifier = content
             )
 
-            MainTab.Settings -> SettingsTab(onNavigate = onNavigate, modifier = content)
+            MainTab.Settings -> SettingsTab(uiState, onAction, onNavigate, content)
         }
     }
 }
@@ -327,6 +331,25 @@ private enum class MainTab(@DrawableRes val iconRes: Int, @StringRes val labelRe
     Servers(R.drawable.ic_gb_servers, R.string.gb_tab_servers),
     Subscriptions(R.drawable.ic_gb_subs, R.string.gb_tab_subscriptions),
     Settings(R.drawable.ic_settings_24dp, R.string.gb_tab_settings),
+}
+
+@Composable
+private fun KillSwitchChip(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.padding(end = 16.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(painterResource(R.drawable.ic_gb_shield), contentDescription = null, tint = successColor(), modifier = Modifier.size(16.dp))
+            Text(stringResource(R.string.gb_kill_switch), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+        }
+    }
 }
 
 /** Progress of a test of many servers, visible on every tab. */

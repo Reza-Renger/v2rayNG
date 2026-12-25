@@ -1,7 +1,7 @@
 package com.v2ray.ang.ui.mobile.compose
 
 import android.graphics.BitmapFactory
-import androidx.compose.foundation.BorderStroke
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +23,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -33,14 +33,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.v2ray.ang.R
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.util.concurrent.ConcurrentHashMap
 
-val CardShape = RoundedCornerShape(12.dp)
-val ControlShape = RoundedCornerShape(8.dp)
+val CardShape = RoundedCornerShape(20.dp)
+val ControlShape = RoundedCornerShape(14.dp)
 
-/** The one card of the app: flat, thin border, no shadow. */
+/** The one card of the app: a calm surface without border or shadow. */
 @Composable
 fun AppCard(
     modifier: Modifier = Modifier,
@@ -49,8 +49,7 @@ fun AppCard(
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = CardShape,
-        color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        color = MaterialTheme.colorScheme.surface
     ) {
         Column(content = content)
     }
@@ -106,42 +105,57 @@ fun FlagIcon(countryCode: String?, modifier: Modifier = Modifier) {
     }
 }
 
+/** The flag on a round base, so rows with and without a known country look alike. */
 @Composable
-fun ProtocolTag(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
+fun FlagBadge(countryCode: String?, modifier: Modifier = Modifier) {
+    Box(
         modifier = modifier
-            .clip(RoundedCornerShape(4.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis
-    )
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant),
+        contentAlignment = Alignment.Center
+    ) {
+        FlagIcon(countryCode)
+    }
 }
 
-private val pingAmber = Color(0xFFC98A1B)
-
-fun pingColor(delayMillis: Long): Color = when {
-    delayMillis < 0L -> colorPingRed
-    delayMillis <= 600L -> colorPing
-    else -> pingAmber
+/** An icon on a soft square, used in front of settings and actions. */
+@Composable
+fun IconBadge(@DrawableRes icon: Int, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(40.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(22.dp)
+        )
+    }
 }
 
-/** Nothing for an untested server, a red cross mark text for one that did not answer. */
+/** Nothing for an untested server, a colored pill for a result. */
 @Composable
 fun PingText(delayMillis: Long, modifier: Modifier = Modifier) {
-    val text = when {
-        delayMillis == 0L -> ""
-        delayMillis < 0L -> stringResource(R.string.gb_ping_failed)
-        else -> stringResource(R.string.server_test_delay_value, delayMillis)
+    if (delayMillis == 0L) return
+    val color = when {
+        delayMillis < 0L -> MaterialTheme.colorScheme.error
+        delayMillis <= 600L -> successColor()
+        else -> warningColor()
     }
     Text(
-        text = text,
-        modifier = modifier,
+        text = if (delayMillis < 0L) stringResource(R.string.gb_ping_failed)
+        else stringResource(R.string.server_test_delay_value, delayMillis),
+        modifier = modifier
+            .clip(CircleShape)
+            .background(color.copy(alpha = 0.14f))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         style = MaterialTheme.typography.labelMedium,
-        color = pingColor(delayMillis),
+        color = color,
         maxLines = 1,
         softWrap = false
     )

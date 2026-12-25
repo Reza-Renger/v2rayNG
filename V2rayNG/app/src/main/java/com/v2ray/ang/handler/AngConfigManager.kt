@@ -29,6 +29,7 @@ import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.QRCodeDecoder
+import com.v2ray.ang.util.ShareLink
 import com.v2ray.ang.util.Utils
 import okhttp3.Headers
 import java.net.URI
@@ -51,6 +52,7 @@ object AngConfigManager {
             EConfigType.TROJAN.protocolScheme to TrojanFmt::parse,
             EConfigType.VLESS.protocolScheme to VlessFmt::parse,
             EConfigType.WIREGUARD.protocolScheme to WireguardFmt::parse,
+            AppConfig.WG to WireguardFmt::parse,
             EConfigType.HYSTERIA2.protocolScheme to Hysteria2Fmt::parse,
             EConfigType.MASQUE.protocolScheme to MasqueFmt::parse,
             AppConfig.HY2 to Hysteria2Fmt::parse,
@@ -244,9 +246,15 @@ object AngConfigManager {
      * @param servers The servers string.
      * @param subid The subscription ID.
      * @param append Whether to append the configurations.
+     * @param unsupported Receives the protocol of every link that could not be used.
      * @return The number of configurations parsed.
      */
-    private fun parseBatchConfig(servers: String?, subid: String, append: Boolean): Int {
+    private fun parseBatchConfig(
+        servers: String?,
+        subid: String,
+        append: Boolean,
+        unsupported: MutableList<String>? = null,
+    ): Int {
         try {
             if (servers == null) {
                 return 0
@@ -258,13 +266,14 @@ object AngConfigManager {
             val v2raynLines = mutableListOf<String>()
 
             servers.lines()
+                .map(ShareLink::normalizeLine)
                 .distinct()
                 .reversed()
                 .forEach {
                     if (it.startsWith(AppConfig.V2RAYNFMTS, ignoreCase = true)) {
                         v2raynLines.add(it)
                     } else {
-                        val config = parseConfig(it, subid, subItem)
+                        val config = parseConfig(it, subid, subItem, unsupported)
                         if (config != null) {
                             configs.add(config)
                         }
@@ -428,7 +437,8 @@ object AngConfigManager {
     private fun parseConfig(
         str: String?,
         subid: String,
-        subItem: SubscriptionItem?
+        subItem: SubscriptionItem?,
+        unsupported: MutableList<String>? = null,
     ): ProfileItem? {
         try {
             if (str == null || TextUtils.isEmpty(str)) {
@@ -440,6 +450,7 @@ object AngConfigManager {
             }
 
             if (config == null) {
+                noteUnsupported(str, unsupported)
                 return null
             }
 
@@ -456,8 +467,17 @@ object AngConfigManager {
             return config
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to parse config", e)
+            noteUnsupported(str, unsupported)
             return null
         }
+    }
+
+    /** Comments, blank lines and web links are not servers; every other link should have become one. */
+    private fun noteUnsupported(line: String?, unsupported: MutableList<String>?) {
+        val scheme = line?.substringBefore("://", "").orEmpty()
+        if (scheme.isEmpty() || scheme == "http" || scheme == "https" || !scheme.all { it.isLetterOrDigit() || it in "+-." }) return
+        LogUtil.w(AppConfig.TAG, "Import: a $scheme link could not be used")
+        unsupported?.add(scheme)
     }
 
     /**
@@ -524,28 +544,23 @@ object AngConfigManager {
                 )
             }
 
-            var configText = try {
-                val httpPort = SettingsManager.getHttpPort()
-                HttpUtil.getUrlContentWithUserAgent(
-                    UrlContentRequest(
-                        url = url,
-                        userAgent = userAgent,
-                        requestHeaders = requestHeaders,
-                        timeout = 15000,
-                        httpPort = httpPort,
-                        proxyUsername = proxyUsername,
-                        proxyPassword = proxyPassword
-                    ),
-                    captureUsageInfo
-                )
-            } catch (e: Exception) {
-                LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
-                ""
-            }
-            if (configText.isEmpty()) {
-                configText = try {
+            // Through the VPN first, then directly. An answer without servers, such as the block page
+            // of a provider, counts as a failure of that way and not of the subscription.
+            val unsupported = mutableListOf<String>()
+            var count = 0
+            for (viaProxy in listOf(true, false)) {
+                usageInfo = null
+                val configText = try {
                     HttpUtil.getUrlContentWithUserAgent(
-                        UrlContentRequest(
+                        if (viaProxy) UrlContentRequest(
+                            url = url,
+                            userAgent = userAgent,
+                            requestHeaders = requestHeaders,
+                            timeout = 15000,
+                            httpPort = SettingsManager.getHttpPort(),
+                            proxyUsername = proxyUsername,
+                            proxyPassword = proxyPassword
+                        ) else UrlContentRequest(
                             url = url,
                             userAgent = userAgent,
                             requestHeaders = requestHeaders
@@ -553,15 +568,15 @@ object AngConfigManager {
                         captureUsageInfo
                     )
                 } catch (e: Exception) {
-                    LogUtil.e(AppConfig.TAG, "Update subscription: Failed to get URL content with user agent", e)
+                    LogUtil.e(AppConfig.TAG, "Update subscription failed (viaProxy=$viaProxy)", e)
                     ""
                 }
-            }
-            if (configText.isEmpty()) {
-                return SubscriptionUpdateResult(failureCount = 1)
+                if (configText.isBlank()) continue
+                unsupported.clear()
+                count = parseConfigViaSub(configText, it.guid, false, unsupported)
+                if (count > 0) break
             }
 
-            val count = parseConfigViaSub(configText, it.guid, false)
             if (count > 0) {
                 it.subscription.lastUpdated = System.currentTimeMillis()
                 // Replaced on every successful update so the box disappears if the panel stops sending the headers.
@@ -570,11 +585,12 @@ object AngConfigManager {
                 LogUtil.i(AppConfig.TAG, "Subscription updated: ${it.subscription.remarks}, $count configs")
                 return SubscriptionUpdateResult(
                     configCount = count,
-                    successCount = 1
+                    successCount = 1,
+                    unsupportedLinks = unsupported,
                 )
             } else {
-                // Got response but no valid configs parsed
-                return SubscriptionUpdateResult(failureCount = 1)
+                // No answer, or an answer without usable servers
+                return SubscriptionUpdateResult(failureCount = 1, unsupportedLinks = unsupported)
             }
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to update config via subscription", e)
@@ -625,10 +641,16 @@ object AngConfigManager {
      * @param append Whether to append the configurations.
      * @return The number of configurations parsed.
      */
-    private fun parseConfigViaSub(server: String?, subid: String, append: Boolean): Int {
-        var count = parseBatchConfig(Base64Util.decode(server), subid, append)
+    private fun parseConfigViaSub(
+        server: String?,
+        subid: String,
+        append: Boolean,
+        unsupported: MutableList<String>,
+    ): Int {
+        var count = parseBatchConfig(Base64Util.decode(server), subid, append, unsupported)
         if (count <= 0) {
-            count = parseBatchConfig(server, subid, append)
+            unsupported.clear()
+            count = parseBatchConfig(server, subid, append, unsupported)
         }
         if (count <= 0) {
             count = parseCustomConfigServer(server, subid, append)

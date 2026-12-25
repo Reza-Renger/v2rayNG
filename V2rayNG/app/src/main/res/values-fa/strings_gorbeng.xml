@@ -29,7 +29,6 @@
     <string name="gb_chain_same_server">این سرور همان مرحله ۱ است. سرور دیگری انتخاب کنید.</string>
     <string name="gb_chain_unsupported">یکی از این دو سرور در اتصال دو مرحله‌ای کار نمی‌کند.</string>
     <string name="gb_chain_same_address">آدرس هر دو سرور یکی است. چنین جفتی معمولاً وصل نمی‌شود. باز هم انتخاب شود؟</string>
-    <string name="gb_traffic">ترافیک</string>
     <string name="gb_download">دانلود</string>
     <string name="gb_upload">آپلود</string>
     <string name="gb_total">مجموع %1$s</string>
@@ -88,4 +87,17 @@
     <string name="gb_scan_use">استفاده</string>
     <string name="gb_scan_saved">یک کپی از سرور شما با این آدرس اضافه و انتخاب شد.</string>
     <string name="gb_scan_not_usable">سرور انتخاب‌شده نمی‌تواند از آدرس کلودفلر استفاده کند.</string>
+    <string name="gb_sub_ready_partly">%1$d سرور آماده است. %2$d لینک قابل استفاده نبود (%3$s).</string>
+    <string name="gb_blocked_title">اینترنت بسته است</string>
+    <string name="gb_blocked_text">VPN وصل نشد. کیل سوییچ جلوی همه ترافیک را گرفته و gorbeNG دوباره تلاش می‌کند.</string>
+    <string name="gb_blocked_allow">باز کردن اینترنت بدون VPN</string>
+    <string name="gb_kill_switch">کیل سوییچ</string>
+    <string name="gb_kill_switch_text">اگر VPN وصل نشود یا دوباره راه بیفتد، تا برگشتن آن یا خاموش کردن شما هیچ ترافیکی از گوشی بیرون نمی‌رود.</string>
+    <string name="gb_kill_switch_vpn_only">فقط در حالت VPN کار می‌کند.</string>
+    <string name="gb_kill_switch_system">محافظت کامل</string>
+    <string name="gb_kill_switch_system_text">روشن شدن دوباره گوشی و بسته شدن برنامه توسط اندروید را هم پوشش می‌دهد. چرخ‌دنده کنار gorbeNG را بزنید و «VPN همیشه روشن» و «مسدود کردن اتصال بدون VPN» را روشن کنید.</string>
+    <string name="gb_try_another">انتخاب سرور دیگر</string>
+    <string name="gb_settings_advanced">تنظیمات پیشرفته</string>
+    <string name="gb_settings_logs">گزارش‌ها</string>
+    <string name="gb_clear">پاک کردن</string>
 </resources>

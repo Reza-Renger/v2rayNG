@@ -9,6 +9,7 @@ import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsChangeManager
+import com.v2ray.ang.handler.SubscriptionQuickAdd
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.CancellationException
@@ -46,6 +47,16 @@ class SubscriptionUpdateViewModel(application: Application) : BaseViewModel(appl
                 when {
                     result.successCount + result.failureCount + result.skipCount == 0 ->
                         toast(R.string.title_update_subscription_no_subscription)
+
+                    result.configCount > 0 && result.unsupportedLinks.isNotEmpty() ->
+                        toast(
+                            getString(
+                                R.string.gb_sub_ready_partly,
+                                result.configCount,
+                                result.unsupportedLinks.size,
+                                SubscriptionQuickAdd.describeUnsupported(result.unsupportedLinks).orEmpty()
+                            )
+                        )
 
                     result.successCount > 0 && result.failureCount + result.skipCount == 0 ->
                         toast(

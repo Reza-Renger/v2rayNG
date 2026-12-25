@@ -133,6 +133,7 @@ class MainViewModel(
                 )
 
                 AppConfig.MSG_STATE_STOP_SUCCESS -> MainServiceEvent.StateStopSuccess
+                AppConfig.MSG_STATE_BLOCKED -> MainServiceEvent.StateBlocked
                 AppConfig.MSG_MEASURE_DELAY_RESULT -> safeIntent
                     .serializable<ConnectionTestResult>("content")
                     ?.let { MainServiceEvent.MeasureDelayResult(it, requestId) }
@@ -198,7 +199,8 @@ class MainViewModel(
             selectedGuid = getSelectServer(),
             confirmRemove = getConfirmRemove(),
             doubleColumnDisplay = getDoubleColumnDisplay(),
-            searchQuery = savedStateHandle[SEARCH_QUERY_KEY] ?: ""
+            searchQuery = savedStateHandle[SEARCH_QUERY_KEY] ?: "",
+            killSwitch = MmkvManager.decodeSettingsBool(AppConfig.PREF_KILL_SWITCH, false),
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -271,6 +273,11 @@ class MainViewModel(
             }
 
             MainServiceEvent.StateStopSuccess -> updateRunningState(false)
+            MainServiceEvent.StateBlocked -> {
+                updateRunningState(false)
+                _uiState.update { it.copy(isBlocked = true) }
+            }
+
             is MainServiceEvent.MeasureDelayResult -> {
                 if (!uiState.value.isRunning) return
                 _uiState.update {
@@ -447,6 +454,9 @@ class MainViewModel(
 
             MainAction.Exit,
             MainAction.ToggleService,
+            MainAction.StopBlocking,
+            MainAction.OpenVpnSettings,
+            is MainAction.SetKillSwitch,
             MainAction.TestCurrentServer,
             MainAction.ImportQRcode,
             MainAction.ImportConfigLocal,
@@ -683,6 +693,11 @@ class MainViewModel(
         _uiState.update { it.copy(twoStage = TwoStageManager.state()) }
     }
 
+    fun setKillSwitch(enabled: Boolean) {
+        MmkvManager.encodeSettings(AppConfig.PREF_KILL_SWITCH, enabled)
+        _uiState.update { it.copy(killSwitch = enabled) }
+    }
+
     fun disableTwoStage() {
         TwoStageManager.disable()
         _uiState.update { it.copy(selectedGuid = getSelectServer(), twoStage = TwoStageManager.state()) }
@@ -725,7 +740,9 @@ class MainViewModel(
                 val added = withContext(ioDispatcher) { SubscriptionQuickAdd.add(link) }
                 setupGroupTab(forceRefresh = true)
                 if (added.configCount > 0) {
-                    toastSuccess(getString(R.string.gb_sub_ready, added.name, added.configCount))
+                    val skipped = SubscriptionQuickAdd.describeUnsupported(added.unsupportedLinks)
+                    if (skipped == null) toastSuccess(getString(R.string.gb_sub_ready, added.name, added.configCount))
+                    else toast(getString(R.string.gb_sub_ready_partly, added.configCount, added.unsupportedLinks.size, skipped))
                 } else {
                     toastError(getString(R.string.gb_sub_fetch_failed, added.name))
                 }
@@ -1158,6 +1175,7 @@ class MainViewModel(
         _uiState.update { state ->
             state.copy(
                 isStarting = false,
+                isBlocked = false,
                 lastConnection = if (running && !clearTestingText) state.lastConnection else null,
                 isRunning = running,
                 isTesting = testRequests.isTesting,

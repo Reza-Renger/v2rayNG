@@ -4,6 +4,7 @@ import com.v2ray.ang.dto.TrafficSnapshot
 import com.v2ray.ang.dto.entities.ProfileEntry
 import com.v2ray.ang.dto.entities.ProfileItem
 import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.fmt.VlessFmt
 import com.v2ray.ang.handler.CleanIpScanner
 import com.v2ray.ang.handler.SubscriptionQuickAdd
 import com.v2ray.ang.handler.TwoStageManager
@@ -13,6 +14,7 @@ import com.v2ray.ang.ui.mobile.main.component.formatDuration
 import com.v2ray.ang.ui.mobile.main.component.matchesAllWords
 import com.v2ray.ang.ui.mobile.main.component.quickServers
 import com.v2ray.ang.util.CountryDetector
+import com.v2ray.ang.util.ShareLink
 import com.v2ray.ang.vm.ToolsViewModel
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -35,6 +37,29 @@ class GorbeNgTest {
         assertEquals("GB", CountryDetector.detect("UK-01"))
         assertNull(CountryDetector.detect("my server"))
         assertEquals("Fast", CountryDetector.withoutFlag("\uD83C\uDDE9\uD83C\uDDEA Fast"))
+    }
+
+    private fun vless(rest: String) = VlessFmt.parse("vless://12345678-1234-1234-1234-1234567890ab@$rest")
+
+    @Test
+    fun `links that are not valid addresses are still read`() {
+        val json = requireNotNull(vless("a.example:443?type=xhttp&security=tls&extra={\"xPaddingBytes\":\"100-1000\"}#[DE] 100% off"))
+        assertEquals("a.example", json.server)
+        assertEquals("443", json.serverPort)
+        assertEquals("[DE] 100% off", json.remarks)
+        assertTrue(json.xhttpExtra.orEmpty().contains("xPaddingBytes"))
+
+        val underscore = requireNotNull(vless("my_host.example:8443?type=tcp#a#b"))
+        assertEquals("my_host.example", underscore.server)
+        assertEquals("8443", underscore.serverPort)
+        assertEquals("a#b", underscore.remarks)
+    }
+
+    @Test
+    fun `a clean link is not changed`() {
+        val link = "vless://id@a.example:443?type=ws&path=%2Fa%3Fed%3D2048#%F0%9F%87%A9%F0%9F%87%AA"
+        assertEquals(link, ShareLink.sanitize(link))
+        assertEquals("vless://id@a.example:443?a=1&b=2", ShareLink.normalizeLine("\uFEFFVLESS://id@a.example:443?a=1&amp;b=2 "))
     }
 
     @Test

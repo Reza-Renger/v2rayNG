@@ -33,11 +33,6 @@ import com.v2ray.ang.ui.mobile.main.MainAction
 @Composable
 fun MainTopBar(
     isLoading: Boolean,
-    showSearch: Boolean,
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
-    onSearchClose: () -> Unit,
-    onSearchToggle: (Boolean) -> Unit,
     onAction: (MainAction) -> Unit,
     onMoreMenuAction: (MainMoreMenuAction) -> Unit
 ) {
@@ -53,32 +48,10 @@ fun MainTopBar(
         title = stringResource(R.string.gb_tab_servers),
         onBackClick = {},
         isLoading = isLoading,
-        isSearchActive = showSearch,
-        searchQuery = searchQuery,
-        onSearchQueryChange = onSearchQueryChange,
-        onSearchClose = onSearchClose,
-        searchPlaceholder = stringResource(R.string.menu_item_search),
-        navigationIcon = {
-            if (showSearch) {
-                IconButton(onClick = onSearchClose) {
-                    Icon(painterResource(R.drawable.ic_arrow_back_24dp), contentDescription = stringResource(R.string.acc_back))
-                }
-            } else {
-                Icon(
-                    painter = painterResource(R.drawable.ic_gb_cat),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .padding(start = 16.dp, end = 8.dp)
-                        .size(26.dp)
-                )
-            }
-        },
+        navigationIcon = { TopBarCat() },
         actions = {
-            if (!showSearch) {
-                IconButton(onClick = { onSearchToggle(true) }) {
-                    Icon(painterResource(R.drawable.ic_search_24dp), contentDescription = stringResource(R.string.acc_search))
-                }
+            IconButton(onClick = { onAction(MainAction.TestRealAllServers) }) {
+                Icon(painterResource(R.drawable.ic_stopwatch_24dp), contentDescription = stringResource(R.string.gb_test_all))
             }
             Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
                 IconButton(onClick = { showImportMenu = true }) {
@@ -121,5 +94,17 @@ fun MainTopBar(
                 }
             }
         }
+    )
+}
+
+@Composable
+internal fun TopBarCat() {
+    Icon(
+        painter = painterResource(R.drawable.ic_gb_cat),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier
+            .padding(start = 16.dp, end = 8.dp)
+            .size(28.dp)
     )
 }

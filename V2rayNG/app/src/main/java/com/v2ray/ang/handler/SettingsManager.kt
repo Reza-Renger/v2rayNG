@@ -440,6 +440,13 @@ object SettingsManager {
     }
 
     /**
+     * Check if traffic must stay blocked while the VPN is on but cannot connect.
+     * Only the VPN interface can hold traffic back, so the other run modes have no kill switch.
+     */
+    fun isKillSwitchEnabled(): Boolean =
+        MmkvManager.decodeSettingsBool(AppConfig.PREF_KILL_SWITCH, false) && isVpnMode() && !isRootMode()
+
+    /**
      * Check if a root (system-wide) run mode is selected.
      */
     fun isRootMode(): Boolean {
