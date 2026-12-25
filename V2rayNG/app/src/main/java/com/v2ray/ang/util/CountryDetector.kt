@@ -69,7 +69,7 @@ object CountryDetector {
     )
 
     private val codeRegex = Regex("(?<![A-Za-z])[A-Z]{2}(?![A-Za-z])")
-    private val flagRegex = Regex("(?:\\uD83C[\\uDDE6-\\uDDFF]){2}\\s*")
+    private val flagRegex = Regex("[\\x{1F1E6}-\\x{1F1FF}]{2}\\s*")
 
     /** The name without its flag emoji, because the flag is shown as a picture next to it. */
     fun withoutFlag(remarks: String): String = flagRegex.replace(remarks, "").trim().ifEmpty { remarks }
