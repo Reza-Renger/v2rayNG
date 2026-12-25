@@ -18,6 +18,7 @@ import com.v2ray.ang.enums.NetworkType
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.PsiphonManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.TwoStageManager
 import com.v2ray.ang.util.HttpUtil
@@ -207,6 +208,7 @@ object CoreConfigManager {
         configureDns(configContext, v2rayConfig, policyGroupBalancerTags)
         configureLocalDns(configContext, v2rayConfig)
         configureRootModeDns(v2rayConfig)
+        if (configContext.tcpOnly) configureTcpOnly(v2rayConfig, if (needTun()) "tun" else "socks")
 
         // (added by getDns / getCustomLocalDns) to use the balancer, then add
         // the catch-all balancer rule.
@@ -704,15 +706,47 @@ object CoreConfigManager {
         v2rayConfig: V2rayConfig,
         rootMode: Boolean = SettingsManager.isRootMode(),
     ) {
-        if (!rootMode) return
+        if (rootMode) hijackDns(v2rayConfig, "socks")
+    }
 
+    /**
+     * For a proxy without UDP. DNS queries of the apps are answered by the core, which asks its servers over
+     * TCP. Other UDP that would go to the proxy is refused, so apps change to TCP instead of waiting.
+     */
+    internal fun configureTcpOnly(v2rayConfig: V2rayConfig, inboundTag: String) {
+        hijackDns(v2rayConfig, inboundTag)
+
+        v2rayConfig.dns?.servers?.let { servers ->
+            servers.forEachIndexed { index, server ->
+                when (server) {
+                    is String -> servers[index] = PsiphonManager.toTcpDns(server)
+                    is V2rayConfig.DnsBean.ServersBean ->
+                        if (server.tag != AppConfig.TAG_DOMESTIC_DNS) server.address = PsiphonManager.toTcpDns(server.address)
+                }
+            }
+        }
+
+        val rules = ArrayList<V2rayConfig.RoutingBean.RulesBean>()
+        v2rayConfig.routing.rules.forEach { rule ->
+            val isForProxy = rule.outboundTag == AppConfig.TAG_PROXY && rule.inboundTag?.contains(AppConfig.TAG_DNS) != true
+            if (isForProxy && rule.network?.contains("udp") != false) {
+                rules.add(rule.copy(network = "udp", outboundTag = AppConfig.TAG_BLOCKED))
+            }
+            rules.add(rule)
+        }
+        rules.add(V2rayConfig.RoutingBean.RulesBean(network = "udp", outboundTag = AppConfig.TAG_BLOCKED))
+        v2rayConfig.routing.rules = rules
+    }
+
+    /** Sends the DNS queries of the apps to the DNS module of the core. */
+    private fun hijackDns(v2rayConfig: V2rayConfig, inboundTag: String) {
         if (v2rayConfig.routing.rules.none {
-                it.outboundTag == "dns-out" && it.port == "53" && it.inboundTag?.contains("socks") == true
+                it.outboundTag == "dns-out" && it.port == "53" && it.inboundTag?.contains(inboundTag) == true
             }) {
             v2rayConfig.routing.rules.add(
                 0,
                 V2rayConfig.RoutingBean.RulesBean(
-                    inboundTag = arrayListOf("socks"),
+                    inboundTag = arrayListOf(inboundTag),
                     outboundTag = "dns-out",
                     port = "53",
                 )

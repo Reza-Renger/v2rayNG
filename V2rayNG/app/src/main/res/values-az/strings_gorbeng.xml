@@ -100,4 +100,17 @@
     <string name="gb_settings_advanced">Əlavə parametrlər</string>
     <string name="gb_settings_logs">Jurnal</string>
     <string name="gb_clear">Təmizlə</string>
+    <string name="gb_psiphon">Psiphon</string>
+    <string name="gb_psiphon_text">Öz serveriniz olmadan qoşulun</string>
+    <string name="gb_psiphon_connecting">Psiphon-a qoşulur… bu, bir dəqiqə çəkə bilər</string>
+    <string name="gb_psiphon_connected">Psiphon ilə qoşulub</string>
+    <string name="gb_psiphon_connected_server">Qoşulub: Psiphon → %1$s</string>
+    <string name="gb_psiphon_region">Psiphon ölkəsi</string>
+    <string name="gb_psiphon_auto">Avtomatik (ən sürətli)</string>
+    <string name="gb_psiphon_server">Serverimi Psiphon üzərindən keçir</string>
+    <string name="gb_psiphon_server_text">Psiphon birinci, seçilmiş server ikinci mərhələdir. Saytlar serverinizin ünvanını görür.</string>
+    <string name="gb_psiphon_timeout">Psiphon %1$d saniyə ərzində qoşulmadı. Yenidən cəhd edin və ya başqa ölkə seçin.</string>
+    <string name="gb_psiphon_udp">Bu server UDP ilə işləyir, Psiphon isə UDP-ni ötürə bilmir. VLESS, VMess, Trojan və ya Shadowsocks serveri seçin.</string>
+    <string name="gb_psiphon_stopped">Psiphon gözlənilmədən dayandı. Yenidən cəhd edin.</string>
+    <string name="gb_psiphon_missing">Tətbiqin bu versiyasında telefonunuzun prosessoru üçün Psiphon yoxdur.</string>
 </resources>

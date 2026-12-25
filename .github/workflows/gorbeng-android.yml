@@ -63,6 +63,27 @@ jobs:
       - name: Copy libhevtun
         run: cp -r libs V2rayNG/app/
 
+      - name: Cache Psiphon
+        id: psiphon
+        uses: actions/cache@v6
+        with:
+          path: psiphon-libs
+          key: psiphon-${{ runner.os }}-${{ env.NDK_VERSION }}-${{ hashFiles('compile-psiphon.sh') }}
+
+      - name: Set up Go
+        if: steps.psiphon.outputs.cache-hit != 'true'
+        uses: actions/setup-go@v7
+        with:
+          go-version: '1.26.10'
+          cache: false
+
+      - name: Build Psiphon
+        if: steps.psiphon.outputs.cache-hit != 'true'
+        run: bash compile-psiphon.sh
+
+      - name: Copy Psiphon
+        run: cp -r psiphon-libs/. V2rayNG/app/libs/
+
       - name: Download the Xray library
         uses: robinraju/release-downloader@v1.13
         with:
@@ -120,6 +141,10 @@ jobs:
             -Pandroid.injected.signing.store.password="$SIGNING_PASSWORD" \
             -Pandroid.injected.signing.key.alias=gorbeng \
             -Pandroid.injected.signing.key.password="$SIGNING_PASSWORD" 2>&1 | tee -a "$RUNNER_TEMP/build.log"
+          for apk in app/build/outputs/apk/playstore/release/*.apk; do
+            case "$apk" in *universal*) continue ;; esac
+            unzip -l "$apk" | grep -q 'libpsiphon.so' || { echo "error: Psiphon is missing in $apk" | tee -a "$RUNNER_TEMP/build.log"; exit 1; }
+          done
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify app/build/outputs/apk/playstore/release/*arm64-v8a*.apk
 
       - name: Show errors in the summary
@@ -183,7 +208,7 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet pillow
 
-      - name: Connect, chain two servers and take screenshots
+      - name: Connect, use Psiphon, chain two servers and take screenshots
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

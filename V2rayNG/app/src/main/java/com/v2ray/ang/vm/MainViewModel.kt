@@ -32,6 +32,7 @@ import com.v2ray.ang.extension.matchesPattern
 import com.v2ray.ang.extension.serializable
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.PsiphonManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SubscriptionQuickAdd
 import com.v2ray.ang.handler.SubscriptionUpdater
@@ -134,6 +135,7 @@ class MainViewModel(
 
                 AppConfig.MSG_STATE_STOP_SUCCESS -> MainServiceEvent.StateStopSuccess
                 AppConfig.MSG_STATE_BLOCKED -> MainServiceEvent.StateBlocked
+                AppConfig.MSG_STATE_PSIPHON_CONNECTING -> MainServiceEvent.StatePsiphonConnecting
                 AppConfig.MSG_MEASURE_DELAY_RESULT -> safeIntent
                     .serializable<ConnectionTestResult>("content")
                     ?.let { MainServiceEvent.MeasureDelayResult(it, requestId) }
@@ -201,6 +203,7 @@ class MainViewModel(
             doubleColumnDisplay = getDoubleColumnDisplay(),
             searchQuery = savedStateHandle[SEARCH_QUERY_KEY] ?: "",
             killSwitch = MmkvManager.decodeSettingsBool(AppConfig.PREF_KILL_SWITCH, false),
+            psiphon = PsiphonManager.state(),
         )
     )
     val uiState: StateFlow<MainUiState> = _uiState.asStateFlow()
@@ -213,6 +216,9 @@ class MainViewModel(
     internal val allServers: StateFlow<List<ServerRowUiModel>> = _allServers.asStateFlow()
     private var allServersJob: Job? = null
     private var startTimeoutJob: Job? = null
+
+    /** The service was asked to restart, so its stop is not the end of the session. */
+    private var isRestartPending = false
 
     // ---------- Keyword filtering ----------
     private var filterJob: Job? = null
@@ -269,10 +275,22 @@ class MainViewModel(
                 } else {
                     toastError(R.string.toast_services_failure)
                 }
+                val wasPsiphon = uiState.value.isPsiphonActive
                 updateRunningState(false)
+                if (wasPsiphon) _uiState.update { it.copy(psiphonError = event.message) }
             }
 
-            MainServiceEvent.StateStopSuccess -> updateRunningState(false)
+            MainServiceEvent.StateStopSuccess -> {
+                val isRestarting = isRestartPending
+                updateRunningState(false)
+                if (isRestarting) markStarting()
+            }
+
+            MainServiceEvent.StatePsiphonConnecting -> {
+                updateRunningState(false)
+                _uiState.update { it.copy(isStarting = true, isPsiphonConnecting = true, psiphonError = null) }
+            }
+
             MainServiceEvent.StateBlocked -> {
                 updateRunningState(false)
                 _uiState.update { it.copy(isBlocked = true) }
@@ -466,6 +484,9 @@ class MainViewModel(
             is MainAction.EnableTwoStage,
             is MainAction.SetFirstStage,
             MainAction.DisableTwoStage,
+            is MainAction.SetPsiphon,
+            is MainAction.SetPsiphonServer,
+            is MainAction.SetPsiphonRegion,
             is MainAction.EditServer -> {
                 // Handled by Activity via its onAction lambda
             }
@@ -701,6 +722,28 @@ class MainViewModel(
     fun disableTwoStage() {
         TwoStageManager.disable()
         _uiState.update { it.copy(selectedGuid = getSelectServer(), twoStage = TwoStageManager.state()) }
+    }
+
+    // ---------- Psiphon ----------
+    fun setPsiphonEnabled(enabled: Boolean) {
+        PsiphonManager.setEnabled(enabled)
+        _uiState.update { it.copy(psiphon = PsiphonManager.state(), psiphonError = null) }
+    }
+
+    fun setPsiphonServer(enabled: Boolean) {
+        PsiphonManager.setWithServer(enabled)
+        _uiState.update { it.copy(psiphon = PsiphonManager.state()) }
+    }
+
+    fun setPsiphonRegion(region: String) {
+        PsiphonManager.setRegion(region)
+        _uiState.update { it.copy(psiphon = PsiphonManager.state()) }
+    }
+
+    /** Call right before the running service is told to restart. */
+    fun markRestarting() {
+        val state = uiState.value
+        isRestartPending = state.isRunning || state.isPsiphonConnecting
     }
 
     /** Shows "connecting" at once. A start that never reports back must not stay on screen. */
@@ -1171,11 +1214,15 @@ class MainViewModel(
     private fun updateRunningState(running: Boolean, clearTestingText: Boolean = true) {
         if (!running || clearTestingText) testRequests.invalidateCurrent()
         startTimeoutJob?.cancel()
+        isRestartPending = false
+        val psiphon = PsiphonManager.state()
         if (!running) _traffic.value = TrafficUiState()
         _uiState.update { state ->
             state.copy(
                 isStarting = false,
                 isBlocked = false,
+                isPsiphonConnecting = false,
+                psiphon = psiphon,
                 lastConnection = if (running && !clearTestingText) state.lastConnection else null,
                 isRunning = running,
                 isTesting = testRequests.isTesting,

@@ -156,6 +156,29 @@ def first_switch():
     return switch
 
 
+def scroll(down):
+    first, last = (1500, 900) if down else (900, 1900)
+    shell(f"input swipe 540 {first} 540 {last} 300")
+    time.sleep(1)
+
+
+def flip(text):
+    """Presses the switch on the same row as this text."""
+    for _ in range(3):
+        found = nodes()
+        row = next((n for n in found if label(n) == text), None)
+        switches = [n for n in found if n.get("checkable") == "true"]
+        if row is not None and switches:
+            y = center(row)[1]
+            switch = min(switches, key=lambda n: abs(center(n)[1] - y))
+            if abs(center(switch)[1] - y) < 130:
+                press(switch)
+                scroll(down=False)
+                return
+        scroll(down=True)
+    raise AssertionError(f"there is no switch next to '{text}'")
+
+
 def screenshot(name):
     from PIL import Image
     path = f"{OUT}/{name}.png"
@@ -218,8 +241,73 @@ def connect():
         raise AssertionError("no traffic reached the selected server")
 
 
+def public_address():
+    """The address websites see. The name is looked up on the phone, so this needs working DNS too."""
+    answer = shell("printf 'GET / HTTP/1.0\\r\\nHost: api.ipify.org\\r\\n\\r\\n'"
+                   " | timeout 25 nc -w 20 api.ipify.org 80 2>/dev/null")
+    found = re.search(r"\d+\.\d+\.\d+\.\d+\s*$", answer)
+    return found.group(0).strip() if found else ""
+
+
+def wait_for_address(accept, message):
+    address = ""
+    for _ in range(5):
+        address = public_address()
+        if address and accept(address):
+            return address
+        time.sleep(3)
+    raise AssertionError(f"{message} (address: '{address}')")
+
+
+def psiphon_runs():
+    return "libpsiphon.so" in shell("ps -A -o ARGS 2>/dev/null; ps -A")
+
+
+def psiphon_stops():
+    wait("Not connected", 30)
+    end = time.time() + 15
+    while psiphon_runs():
+        if time.time() > end:
+            raise AssertionError("Psiphon still runs after it was turned off")
+        time.sleep(1)
+
+
+def psiphon_alone():
+    """Without any server in the list."""
+    before = wait_for_address(lambda _: True, "the check itself does not work")
+    wait("Auto (fastest)")
+    flip("Psiphon")
+    wait("Connected", 110)
+    wait("Connected via Psiphon")
+    if not psiphon_runs():
+        raise AssertionError("the Psiphon program is not running")
+    exit_address = wait_for_address(lambda address: address != before, "websites do not see an address of Psiphon")
+    time.sleep(3)
+    screenshot("home-psiphon")
+    flip("Psiphon")
+    psiphon_stops()
+    wait_for_address(lambda address: address != exit_address, "the normal connection did not come back")
+
+
+def psiphon_before_server():
+    """The test server has a private address, which Psiphon cannot reach. It must not be reached without Psiphon."""
+    flip("Psiphon")
+    wait("Connected", 110)
+    flip("Route my server through Psiphon")
+    wait("Connected: Psiphon \u2192 Germany-First", 110)
+    before = len(seen[FIRST])
+    wait("The server is not answering", 90)
+    screenshot("home-psiphon-server")
+    if len(seen[FIRST]) != before:
+        raise AssertionError("the server was reached without Psiphon")
+    flip("Route my server through Psiphon")
+    wait("Connected via Psiphon", 110)
+    flip("Psiphon")
+    psiphon_stops()
+
+
 def two_stage():
-    press(first_switch())
+    flip("Two-stage connection")
     wait("Choose the second server")
     screenshot("picker")
     if find("Germany-First") is not None:
@@ -245,7 +333,7 @@ def two_stage():
 
 def chain_is_strict():
     """Back to one server: the one that was used before the second stage was added."""
-    press(first_switch())
+    flip("Two-stage connection")
     wait("Server", 20)
     if find("Finland-Second") is not None:
         raise AssertionError("turning off did not go back to the first server")
@@ -378,6 +466,10 @@ def main():
         screenshot("home-empty")
 
     if step("first start", first_start):
+        if not step("Psiphon without a server", psiphon_alone):
+            open_app()
+            if find("Disconnect") is not None:
+                tap("Disconnect")
         if step("import", import_servers):
             if step("connect", connect):
                 time.sleep(5)
@@ -386,6 +478,7 @@ def main():
                     screenshot("home-two-stage")
                     step("turn two-stage off", chain_is_strict)
                 step("disconnect", disconnect)
+                step("Psiphon before the server", psiphon_before_server)
             step("link with raw JSON", import_raw_json_link)
             step("kill switch", kill_switch)
             step("search", search)

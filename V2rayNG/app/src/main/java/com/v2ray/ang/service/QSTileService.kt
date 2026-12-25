@@ -98,7 +98,7 @@ class QSTileService : TileService() {
             val context = mReference.get()
             when (intent?.getIntExtra("key", 0)) {
                 // A blocked session is still switched on: a tap has to end it.
-                AppConfig.MSG_STATE_RUNNING, AppConfig.MSG_STATE_BLOCKED -> {
+                AppConfig.MSG_STATE_RUNNING, AppConfig.MSG_STATE_BLOCKED, AppConfig.MSG_STATE_PSIPHON_CONNECTING -> {
                     context?.setState(Tile.STATE_ACTIVE)
                 }
 

@@ -100,4 +100,17 @@
     <string name="gb_settings_advanced">Advanced settings</string>
     <string name="gb_settings_logs">Logs</string>
     <string name="gb_clear">Clear</string>
+    <string name="gb_psiphon">Psiphon</string>
+    <string name="gb_psiphon_text">Connect without a server of your own</string>
+    <string name="gb_psiphon_connecting">Connecting to Psiphon… this can take a minute</string>
+    <string name="gb_psiphon_connected">Connected via Psiphon</string>
+    <string name="gb_psiphon_connected_server">Connected: Psiphon → %1$s</string>
+    <string name="gb_psiphon_region">Psiphon country</string>
+    <string name="gb_psiphon_auto">Auto (fastest)</string>
+    <string name="gb_psiphon_server">Route my server through Psiphon</string>
+    <string name="gb_psiphon_server_text">Psiphon is the first stage and the selected server the second. Websites see the address of your server.</string>
+    <string name="gb_psiphon_timeout">Psiphon did not connect within %1$d seconds. Try again or choose another country.</string>
+    <string name="gb_psiphon_udp">This server works over UDP, which Psiphon can’t carry. Choose a VLESS, VMess, Trojan or Shadowsocks server.</string>
+    <string name="gb_psiphon_stopped">Psiphon stopped unexpectedly. Try again.</string>
+    <string name="gb_psiphon_missing">This version of the app has no Psiphon for the processor of your phone.</string>
 </resources>

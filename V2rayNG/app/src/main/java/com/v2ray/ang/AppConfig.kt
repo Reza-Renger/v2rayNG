@@ -60,6 +60,9 @@ object AppConfig {
     const val PREF_TWO_STAGE_FIRST_GUID = "pref_two_stage_first_guid"
     const val PREF_TWO_STAGE_FIRST_NAME = "pref_two_stage_first_name"
     const val PREF_TWO_STAGE_LAST_SECOND = "pref_two_stage_last_second"
+    const val PREF_PSIPHON_ENABLED = "pref_psiphon_enabled"
+    const val PREF_PSIPHON_WITH_SERVER = "pref_psiphon_with_server"
+    const val PREF_PSIPHON_REGION = "pref_psiphon_region"
     const val PREF_IPV6_ENABLED = "pref_ipv6_enabled"
     const val PREF_PREFER_IPV6 = "pref_prefer_ipv6"
     const val PREF_PROXY_SHARING = "pref_proxy_sharing_enabled"
@@ -190,6 +193,9 @@ object AppConfig {
     const val MSG_STATE_RUNNING = 11
     const val MSG_STATE_NOT_RUNNING = 12
     const val MSG_STATE_BLOCKED = 13
+
+    /** The core is running, but Psiphon has no tunnel yet. */
+    const val MSG_STATE_PSIPHON_CONNECTING = 14
     const val MSG_UNREGISTER_CLIENT = 2
     const val MSG_STATE_START = 3
     const val MSG_STATE_START_SUCCESS = 31

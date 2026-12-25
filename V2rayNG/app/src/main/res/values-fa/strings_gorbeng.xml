@@ -100,4 +100,17 @@
     <string name="gb_settings_advanced">تنظیمات پیشرفته</string>
     <string name="gb_settings_logs">گزارش‌ها</string>
     <string name="gb_clear">پاک کردن</string>
+    <string name="gb_psiphon">سایفون</string>
+    <string name="gb_psiphon_text">اتصال بدون نیاز به کانفیگ</string>
+    <string name="gb_psiphon_connecting">در حال اتصال به سایفون… شاید یک دقیقه طول بکشد</string>
+    <string name="gb_psiphon_connected">متصل از طریق سایفون</string>
+    <string name="gb_psiphon_connected_server">متصل: سایفون ← %1$s</string>
+    <string name="gb_psiphon_region">کشور سایفون</string>
+    <string name="gb_psiphon_auto">خودکار (سریع‌ترین)</string>
+    <string name="gb_psiphon_server">رد کردن سرور من از داخل سایفون</string>
+    <string name="gb_psiphon_server_text">سایفون مرحله اول است و سرور انتخاب‌شده مرحله دوم. سایت‌ها آدرس سرور شما را می‌بینند.</string>
+    <string name="gb_psiphon_timeout">سایفون در %1$d ثانیه وصل نشد. دوباره امتحان کنید یا کشور دیگری انتخاب کنید.</string>
+    <string name="gb_psiphon_udp">این سرور با UDP کار می‌کند و سایفون UDP را رد نمی‌کند. یک سرور VLESS،‏ VMess،‏ Trojan یا Shadowsocks انتخاب کنید.</string>
+    <string name="gb_psiphon_stopped">سایفون ناگهان متوقف شد. دوباره امتحان کنید.</string>
+    <string name="gb_psiphon_missing">این نسخه برنامه برای پردازنده گوشی شما سایفون ندارد.</string>
 </resources>

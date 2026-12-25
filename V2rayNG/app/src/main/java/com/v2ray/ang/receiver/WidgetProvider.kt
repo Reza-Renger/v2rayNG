@@ -76,7 +76,8 @@ class WidgetProvider : AppWidgetProvider() {
         } else if (AppConfig.BROADCAST_ACTION_ACTIVITY == intent.action) {
             AppWidgetManager.getInstance(context)?.let { manager ->
                 when (intent.getIntExtra("key", 0)) {
-                    AppConfig.MSG_STATE_RUNNING, AppConfig.MSG_STATE_START_SUCCESS, AppConfig.MSG_STATE_BLOCKED -> {
+                    AppConfig.MSG_STATE_RUNNING, AppConfig.MSG_STATE_START_SUCCESS, AppConfig.MSG_STATE_BLOCKED,
+                    AppConfig.MSG_STATE_PSIPHON_CONNECTING -> {
                         updateWidgetBackground(
                             context, manager, manager.getAppWidgetIds(ComponentName(context, WidgetProvider::class.java)),
                             true

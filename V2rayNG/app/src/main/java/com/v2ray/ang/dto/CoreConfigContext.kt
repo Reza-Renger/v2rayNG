@@ -11,6 +11,8 @@ data class CoreConfigContext(
     val routingRegion: String? = null,
     val resolvedOutbounds: List<ResolvedOutbound> = emptyList(),
     val routingDomainRules: List<RoutingDomainRule> = emptyList(),
+    /** The proxy cannot carry UDP: DNS has to use TCP, and other UDP is refused at once. */
+    val tcpOnly: Boolean = false,
 ) {
     data class ResolvedOutbound(
         val tag: String,

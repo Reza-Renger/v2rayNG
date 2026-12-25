@@ -14,6 +14,7 @@ import android.os.ParcelFileDescriptor
 import android.system.OsConstants
 import androidx.core.content.ContextCompat
 import com.v2ray.ang.AppConfig
+import com.v2ray.ang.R
 import com.v2ray.ang.contracts.IDialerService
 import com.v2ray.ang.contracts.ServiceControl
 import com.v2ray.ang.dto.ConnectionTestResult
@@ -24,12 +25,14 @@ import com.v2ray.ang.extension.delay
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.NotificationManager
+import com.v2ray.ang.handler.PsiphonManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.service.DialerNativeService
 import com.v2ray.ang.service.DialerWebviewService
 import com.v2ray.ang.service.NetworkMonitor
+import com.v2ray.ang.service.PsiphonRunner
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CancellationException
@@ -61,6 +64,18 @@ object CoreServiceManager {
 
     @Volatile
     private var isReloading = false
+
+    /** Psiphon of the running session; null when the session does not use it. */
+    @Volatile
+    private var psiphon: PsiphonRunner? = null
+
+    /** The latest Psiphon, which may still be shutting down. */
+    private var lastPsiphon: PsiphonRunner? = null
+    private var psiphonTimeoutJob: Job? = null
+
+    /** Whether this session was already reported as connected. */
+    @Volatile
+    private var isPsiphonAnnounced = false
 
     /** The kill switch holds the tunnel while no core is running behind it. */
     @Volatile
@@ -138,7 +153,10 @@ object CoreServiceManager {
             LogUtil.e(AppConfig.TAG, "StartCore-Manager: $message", e)
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, message)
             // A blocked session stays in the foreground and only changes its notification.
-            if (!SettingsManager.isKillSwitchEnabled()) NotificationManager.cancelNotification()
+            if (!SettingsManager.isKillSwitchEnabled()) {
+                PsiphonManager.setEnabled(false)
+                NotificationManager.cancelNotification()
+            }
             return false
         }
     }
@@ -163,8 +181,20 @@ object CoreServiceManager {
     @Throws(Exception::class)
     private fun launchCore(service: Service, vpnInterface: ParcelFileDescriptor?, isReload: Boolean = false) {
         val stopsBefore = stopCount
-        val guid = MmkvManager.getSelectServer() ?: error("No server selected")
-        val config = MmkvManager.decodeServerConfig(guid) ?: error("Failed to decode server config")
+        stopPsiphon()
+        val usesPsiphon = PsiphonManager.isEnabled()
+        // A new port every time, because the old program may still hold the last one.
+        if (usesPsiphon) PsiphonManager.port = Utils.findRandomFreePort()
+        val psiphonName = service.getString(R.string.gb_psiphon)
+        val guid: String
+        val config: ProfileItem
+        if (PsiphonManager.isAlone()) {
+            guid = PsiphonManager.SERVER_GUID
+            config = PsiphonManager.createServer(psiphonName)
+        } else {
+            guid = MmkvManager.getSelectServer() ?: error("No server selected")
+            config = MmkvManager.decodeServerConfig(guid) ?: error("Failed to decode server config")
+        }
 
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Starting core loop for ${config.remarks}")
         val result = CoreConfigManager.getV2rayConfig(service, guid, twoStage = true)
@@ -173,7 +203,11 @@ object CoreServiceManager {
             error(result.errorMessage.ifBlank { "Failed to get V2Ray config" })
         }
 
-        currentConfig = config
+        currentConfig = if (usesPsiphon && guid != PsiphonManager.SERVER_GUID) {
+            config.copy(remarks = "$psiphonName → ${config.remarks}")
+        } else {
+            config
+        }
         var tunFd = vpnInterface?.fd ?: 0
         val dialerMode = BrowserDialerMode.from(config.browserDialerMode)
         val dialerAddr = if (dialerMode != null) {
@@ -194,7 +228,10 @@ object CoreServiceManager {
         if (!isRunning()) {
             error("Core failed to start")
         }
+        val isNewSession = !isReload || isBlocked
+        if (usesPsiphon) startPsiphon(service, isNewSession)
         if (stopCount != stopsBefore) {
+            stopPsiphon()
             coreController.stopLoop()
             error("Stopped while starting")
         }
@@ -217,13 +254,79 @@ object CoreServiceManager {
             else -> {}
         }
 
-        val wasBlocked = isBlocked
         isBlocked = false
-        if (!isReload || wasBlocked) {
+        // With Psiphon the session counts as connected only once there is a tunnel.
+        if (isNewSession && !usesPsiphon) {
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
         }
         NotificationManager.startSpeedNotification()
         LogUtil.i(AppConfig.TAG, "StartCore-Manager: Core started successfully")
+    }
+
+    /**
+     * Starts Psiphon behind the running core. The core is started first, so nothing leaves the phone
+     * outside the tunnel while Psiphon is still looking for a server.
+     */
+    private fun startPsiphon(service: Service, isNewSession: Boolean) {
+        if (isNewSession) isPsiphonAnnounced = false
+        val runner = PsiphonRunner(
+            context = service,
+            port = PsiphonManager.port,
+            region = PsiphonManager.region(),
+            previous = lastPsiphon,
+            onConnected = { source, isConnected ->
+                if (source === psiphon) {
+                    val message = when {
+                        !isConnected -> AppConfig.MSG_STATE_PSIPHON_CONNECTING
+                        isPsiphonAnnounced -> AppConfig.MSG_STATE_RUNNING
+                        else -> AppConfig.MSG_STATE_START_SUCCESS
+                    }
+                    if (isConnected) {
+                        isPsiphonAnnounced = true
+                        psiphonTimeoutJob?.cancel()
+                    }
+                    MessageHelper.sendMsg2UI(service, message, "")
+                }
+            },
+            onFailed = { source, message -> onPsiphonFailed(source, service, service.getString(message)) },
+        )
+        psiphon = runner
+        lastPsiphon = runner
+        MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_PSIPHON_CONNECTING, "")
+
+        // After a change of network it goes on trying, like any other session that waits for internet.
+        if (!isPsiphonAnnounced) {
+            psiphonTimeoutJob = CoroutineScope(Dispatchers.IO).launch {
+                delay(PsiphonManager.CONNECT_TIMEOUT_SECONDS * 1000L)
+                if (!runner.isConnected) {
+                    val message = service.getString(R.string.gb_psiphon_timeout, PsiphonManager.CONNECT_TIMEOUT_SECONDS)
+                    onPsiphonFailed(runner, service, message)
+                }
+            }
+        }
+        runner.start()
+    }
+
+    private fun stopPsiphon() {
+        psiphonTimeoutJob?.cancel()
+        psiphonTimeoutJob = null
+        psiphon?.stop()
+        psiphon = null
+    }
+
+    /** Ends the session like a core that was lost: with the kill switch it stays blocked and tries again. */
+    private fun onPsiphonFailed(runner: PsiphonRunner, service: Service, message: String) {
+        val stopsBefore = synchronized(launchLock) {
+            if (runner !== psiphon) return
+            LogUtil.e(AppConfig.TAG, "StartCore-Manager: Psiphon failed: $message")
+            if (!SettingsManager.isKillSwitchEnabled()) PsiphonManager.setEnabled(false)
+            MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, message)
+            stopCoreForRestart()
+            stopCount
+        }
+        Handler(Looper.getMainLooper()).post {
+            if (stopCount == stopsBefore && !isRunning()) serviceControl?.get()?.onCoreLost()
+        }
     }
 
     /**
@@ -237,6 +340,7 @@ object CoreServiceManager {
         unblockJob = null
         isBlocked = false
         stopCount++
+        stopPsiphon()
         val service = getService() ?: return false
 
         networkMonitor?.unregister()
@@ -281,6 +385,7 @@ object CoreServiceManager {
         connectionTestScope.coroutineContext.cancelChildren()
         unblockJob?.cancel()
         synchronized(launchLock) {
+            stopPsiphon()
             if (!isRunning()) return
             try {
                 coreController.stopLoop()
@@ -383,6 +488,7 @@ object CoreServiceManager {
             if (stopCount != stopsBefore) return false
             val message = e.message?.takeUnless { it.isBlank() } ?: e.javaClass.simpleName
             LogUtil.e(AppConfig.TAG, "StartCore-Manager: Failed to reload core: $message", e)
+            if (!SettingsManager.isKillSwitchEnabled()) PsiphonManager.setEnabled(false)
             MessageHelper.sendMsg2UI(service, AppConfig.MSG_STATE_START_FAILURE, message)
             // Without this the tunnel would stay up with nothing behind it: no internet, while the app
             // says it is not connected. On the main thread, because stopping ends the calling monitor.
@@ -596,7 +702,9 @@ object CoreServiceManager {
             when (intent?.getIntExtra("key", 0)) {
                 AppConfig.MSG_REGISTER_CLIENT -> {
                     if (isRunning()) {
-                        MessageHelper.sendMsg2UI(serviceControl.getService(), AppConfig.MSG_STATE_RUNNING, "")
+                        val state = if (psiphon?.isConnected == false) AppConfig.MSG_STATE_PSIPHON_CONNECTING
+                        else AppConfig.MSG_STATE_RUNNING
+                        MessageHelper.sendMsg2UI(serviceControl.getService(), state, "")
                         NotificationManager.publishTraffic()
                     } else if (isBlocked) {
                         MessageHelper.sendMsg2UI(serviceControl.getService(), AppConfig.MSG_STATE_BLOCKED, "")
@@ -615,6 +723,8 @@ object CoreServiceManager {
 
                 AppConfig.MSG_STATE_STOP -> {
                     LogUtil.i(AppConfig.TAG, "StartCore-Manager: Stop service")
+                    // The next connection uses the selected server again.
+                    PsiphonManager.setEnabled(false)
                     serviceControl.stopService()
                 }
 

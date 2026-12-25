@@ -183,9 +183,12 @@ object SettingsManager {
             return false
         }
 
-        val guid = MmkvManager.getSelectServer() ?: return false
-        val config = decodeServerConfig(guid) ?: return false
-        if (config.configType == EConfigType.CUSTOM) {
+        // Psiphon alone works without a selected server and always follows the routing rules.
+        val alone = PsiphonManager.isAlone()
+        val guid = MmkvManager.getSelectServer().orEmpty()
+        val config = decodeServerConfig(guid)
+        if (config == null && !alone) return false
+        if (!alone && config?.configType == EConfigType.CUSTOM) {
             val raw = MmkvManager.decodeServerRaw(guid) ?: return false
             val v2rayConfig = JsonUtil.fromJsonSafe(raw, V2rayConfig::class.java)
             val exist = v2rayConfig?.routing?.rules?.filter { it.process.isNullOrEmpty() && it.outboundTag == TAG_DIRECT }?.any {

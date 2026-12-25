@@ -17,6 +17,7 @@ object TwoStageManager {
         FirstMissing(R.string.gb_chain_first_missing),
         SameServer(R.string.gb_chain_same_server),
         Unsupported(R.string.gb_chain_unsupported),
+        PsiphonUdp(R.string.gb_psiphon_udp),
     }
 
     class TwoStageException(val problem: Problem) : IllegalStateException(problem.name)

@@ -107,6 +107,8 @@ internal fun HomeTab(
     val selected = remember(servers, uiState.selectedGuid) { servers.firstOrNull { it.guid == uiState.selectedGuid } }
     val first = remember(servers, uiState.twoStage) { servers.firstOrNull { it.guid == uiState.twoStage.firstGuid } }
     var picker by rememberSaveable { mutableStateOf<PickerTarget?>(null) }
+    var isPickingRegion by rememberSaveable { mutableStateOf(false) }
+    val isTwoStage = uiState.twoStage.enabled && !uiState.isPsiphonChained
     var sameAddressPick by remember { mutableStateOf<MainAction?>(null) }
 
     Column(
@@ -118,12 +120,19 @@ internal fun HomeTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         val cardWidth = Modifier.widthIn(max = 560.dp)
+        PsiphonCard(
+            uiState = uiState,
+            selected = selected,
+            onAction = onAction,
+            onPickRegion = { isPickingRegion = true },
+            modifier = cardWidth
+        )
         ConnectHero(
             uiState = uiState,
             traffic = traffic,
             hasServer = selected != null,
             onAction = onAction,
-            onPickServer = { picker = if (uiState.twoStage.enabled) PickerTarget.SecondStage else PickerTarget.Server },
+            onPickServer = { picker = if (isTwoStage) PickerTarget.SecondStage else PickerTarget.Server },
             modifier = cardWidth
         )
         if (servers.isEmpty()) {
@@ -134,6 +143,7 @@ internal fun HomeTab(
                 selected = selected,
                 first = first,
                 onPick = { picker = it },
+                onPickRegion = { isPickingRegion = true },
                 onDisableTwoStage = { onAction(MainAction.DisableTwoStage) },
                 modifier = cardWidth
             )
@@ -146,6 +156,17 @@ internal fun HomeTab(
             onSelect = { onAction(MainAction.SelectServer(it)) },
             onOpenServers = onOpenServers,
             modifier = cardWidth
+        )
+    }
+
+    if (isPickingRegion) {
+        PsiphonRegionDialog(
+            region = uiState.psiphon.region,
+            onPick = {
+                isPickingRegion = false
+                if (it != uiState.psiphon.region) onAction(MainAction.SetPsiphonRegion(it))
+            },
+            onDismiss = { isPickingRegion = false }
         )
     }
 
@@ -257,7 +278,8 @@ private fun ConnectHero(
             isOn = uiState.isRunning,
             isStarting = uiState.isStarting,
             accent = accent,
-            enabled = (hasServer || uiState.isRunning) && !uiState.isStarting,
+            canStop = uiState.isRunning || uiState.isPsiphonConnecting,
+            enabled = uiState.isPsiphonConnecting || (hasServer || uiState.isRunning) && !uiState.isStarting,
             onClick = { onAction(MainAction.ToggleService) }
         )
         Text(
@@ -289,7 +311,8 @@ private fun ConnectHero(
                 }
             }
 
-            else -> HeroHint(stringResource(R.string.gb_tap_to_connect))
+            uiState.isPsiphonConnecting -> HeroHint(stringResource(R.string.gb_psiphon_connecting))
+            hasServer -> HeroHint(stringResource(R.string.gb_tap_to_connect))
         }
     }
 }
@@ -343,7 +366,14 @@ private fun AddressRow(result: ConnectionTestResult?) {
 
 /** States change only colors and the moving arc, never the size. */
 @Composable
-private fun PowerButton(isOn: Boolean, isStarting: Boolean, accent: Color, enabled: Boolean, onClick: () -> Unit) {
+private fun PowerButton(
+    isOn: Boolean,
+    isStarting: Boolean,
+    accent: Color,
+    canStop: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
     val colors = MaterialTheme.colorScheme
     Box(Modifier.size(BUTTON_SIZE), contentAlignment = Alignment.Center) {
         val angle = if (isStarting) rememberRingAngle() else 0f
@@ -373,7 +403,7 @@ private fun PowerButton(isOn: Boolean, isStarting: Boolean, accent: Color, enabl
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     painter = painterResource(R.drawable.ic_gb_power),
-                    contentDescription = stringResource(if (isOn) R.string.gb_disconnect else R.string.gb_connect),
+                    contentDescription = stringResource(if (canStop) R.string.gb_disconnect else R.string.gb_connect),
                     tint = when {
                         isOn -> colors.background
                         enabled || isStarting -> accent
@@ -444,12 +474,25 @@ private fun ServerCard(
     selected: ServerRowUiModel?,
     first: ServerRowUiModel?,
     onPick: (PickerTarget) -> Unit,
+    onPickRegion: () -> Unit,
     onDisableTwoStage: () -> Unit,
     modifier: Modifier
 ) {
     val twoStage = uiState.twoStage
+    val isPsiphonChained = uiState.isPsiphonChained
+    val isTwoStage = twoStage.enabled && !isPsiphonChained
     AppCard(modifier) {
-        if (twoStage.enabled) {
+        if (isPsiphonChained) {
+            StageRow(
+                label = stringResource(R.string.gb_stage_first),
+                row = null,
+                fallbackName = stringResource(R.string.gb_psiphon),
+                countryCode = uiState.psiphon.region,
+                onClick = onPickRegion
+            )
+            AppDivider(Modifier.padding(horizontal = 16.dp))
+        }
+        if (isTwoStage) {
             StageRow(
                 label = stringResource(R.string.gb_stage_first),
                 row = first,
@@ -459,11 +502,13 @@ private fun ServerCard(
             AppDivider(Modifier.padding(horizontal = 16.dp))
         }
         StageRow(
-            label = stringResource(if (twoStage.enabled) R.string.gb_stage_second else R.string.gb_server),
+            label = stringResource(if (isTwoStage || isPsiphonChained) R.string.gb_stage_second else R.string.gb_server),
             row = selected,
             fallbackName = "",
-            onClick = { onPick(if (twoStage.enabled) PickerTarget.SecondStage else PickerTarget.Server) }
+            onClick = { onPick(if (isTwoStage) PickerTarget.SecondStage else PickerTarget.Server) }
         )
+        // Psiphon is the first stage already.
+        if (isPsiphonChained) return@AppCard
         AppDivider(Modifier.padding(horizontal = 16.dp))
         Row(
             modifier = Modifier
@@ -490,14 +535,20 @@ private fun ServerCard(
 }
 
 @Composable
-private fun StageRow(label: String, row: ServerRowUiModel?, fallbackName: String, onClick: () -> Unit) {
+private fun StageRow(
+    label: String,
+    row: ServerRowUiModel?,
+    fallbackName: String,
+    countryCode: String? = row?.countryCode,
+    onClick: () -> Unit
+) {
     Surface(onClick = onClick, color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            FlagBadge(row?.countryCode)
+            FlagBadge(countryCode)
             Column(Modifier.weight(1f)) {
                 Text(
                     text = label,

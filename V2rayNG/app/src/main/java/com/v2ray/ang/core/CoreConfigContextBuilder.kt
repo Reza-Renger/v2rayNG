@@ -10,6 +10,7 @@ import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.isNotNullEmpty
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.handler.PsiphonManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.TwoStageManager
 import com.v2ray.ang.util.LogUtil
@@ -30,9 +31,16 @@ object CoreConfigContextBuilder {
      * Null is returned only when the selected profile cannot be loaded.
      */
     fun build(context: Context, guid: String, twoStage: Boolean = false): CoreConfigContext? {
-        val config = MmkvManager.decodeServerConfig(guid) ?: return null
+        val usesPsiphon = twoStage && PsiphonManager.isEnabled()
+        val psiphonAlone = usesPsiphon && guid == PsiphonManager.SERVER_GUID
+        val config = if (psiphonAlone) PsiphonManager.createServer()
+        else MmkvManager.decodeServerConfig(guid) ?: return null
 
-        val firstStage = if (twoStage) TwoStageManager.requireFirst(guid, config) else null
+        val firstStage = when {
+            !twoStage || psiphonAlone -> null
+            usesPsiphon -> PsiphonManager.requireEntry(config)
+            else -> TwoStageManager.requireFirst(guid, config)
+        }
 
         // CUSTOM: return immediately — CoreConfigManager handles this path on its own.
         if (config.configType == EConfigType.CUSTOM) {
@@ -67,6 +75,7 @@ object CoreConfigContextBuilder {
             routingRegion = routingRegion,
             resolvedOutbounds = resolvedOutbounds + fallbackResolvedOutbounds,
             routingDomainRules = routingDomainRules,
+            tcpOnly = usesPsiphon && (psiphonAlone || !PsiphonManager.carriesUdp(config)),
         )
     }
 

@@ -7,6 +7,7 @@ import com.v2ray.ang.dto.LocateTarget
 import com.v2ray.ang.dto.RealPingResult
 import com.v2ray.ang.dto.TrafficSnapshot
 import com.v2ray.ang.dto.entities.ProfileItem
+import com.v2ray.ang.handler.PsiphonManager
 import com.v2ray.ang.handler.TwoStageManager
 import java.util.UUID
 
@@ -42,7 +43,17 @@ data class MainUiState(
     val killSwitch: Boolean = false,
     /** Result of the latest check of this session; null until a server has answered or failed. */
     val lastConnection: ConnectionTestResult? = null,
-)
+    val psiphon: PsiphonManager.State = PsiphonManager.State(),
+    /** The service is up and waits for Psiphon to find a server. */
+    val isPsiphonConnecting: Boolean = false,
+    /** Why the last Psiphon session ended, until the next attempt. */
+    val psiphonError: String? = null,
+) {
+    val isPsiphonActive: Boolean get() = psiphon.enabled && (isRunning || isStarting || isBlocked)
+
+    /** Psiphon is stage 1 and the selected server stage 2. */
+    val isPsiphonChained: Boolean get() = isPsiphonActive && psiphon.withServer
+}
 
 data class TrafficSample(val up: Long, val down: Long)
 
@@ -92,6 +103,9 @@ sealed interface MainAction {
     data class EnableTwoStage(val secondGuid: String) : MainAction
     data class SetFirstStage(val guid: String) : MainAction
     data object DisableTwoStage : MainAction
+    data class SetPsiphon(val enabled: Boolean) : MainAction
+    data class SetPsiphonServer(val enabled: Boolean) : MainAction
+    data class SetPsiphonRegion(val region: String) : MainAction
     data class RemoveServer(val guid: String) : MainAction
     data class EditServer(val guid: String, val profile: ProfileItem) : MainAction
     data class Search(val query: String) : MainAction
@@ -117,6 +131,7 @@ sealed class MainServiceEvent {
     data class StateStartFailure(val message: String? = null) : MainServiceEvent()
     data object StateStopSuccess : MainServiceEvent()
     data object StateBlocked : MainServiceEvent()
+    data object StatePsiphonConnecting : MainServiceEvent()
     data class MeasureDelayResult(val result: ConnectionTestResult, val requestId: String) : MainServiceEvent()
     data class MeasureDelayCancelled(val requestId: String) : MainServiceEvent()
     data class MeasureConfigSuccess(val result: RealPingResult, val requestId: String) : MainServiceEvent()

@@ -18,6 +18,7 @@ import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.PermissionType
 import com.v2ray.ang.extension.isComplexType
 import com.v2ray.ang.extension.toast
+import com.v2ray.ang.handler.PsiphonManager
 import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.helper.QRCodeScanContract
@@ -65,7 +66,7 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     private val requestVpnPermission =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            if (it.resultCode == RESULT_OK) startV2Ray()
+            if (it.resultCode == RESULT_OK) startV2Ray() else mainViewModel.setPsiphonEnabled(false)
         }
 
     private val profileEditorLauncher =
@@ -157,6 +158,7 @@ open class MainActivity : HelperBaseComponentActivity() {
             is MainAction.SelectServer -> setSelectServer(action.guid)
             is MainAction.EditServer -> editServer(action.guid, action.profile)
             is MainAction.EnableTwoStage -> {
+                leavePsiphonAlone()
                 mainViewModel.enableTwoStage(action.secondGuid)
                 LauncherManager.restartService(this)
             }
@@ -169,6 +171,17 @@ open class MainActivity : HelperBaseComponentActivity() {
             MainAction.DisableTwoStage -> {
                 mainViewModel.disableTwoStage()
                 LauncherManager.restartService(this)
+            }
+
+            is MainAction.SetPsiphon -> setPsiphon(action.enabled)
+            is MainAction.SetPsiphonServer -> {
+                mainViewModel.setPsiphonServer(action.enabled)
+                restartPsiphon()
+            }
+
+            is MainAction.SetPsiphonRegion -> {
+                mainViewModel.setPsiphonRegion(action.region)
+                restartPsiphon()
             }
 
             else -> mainViewModel.onAction(action)
@@ -191,11 +204,40 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun handleFabAction() {
-        if (mainViewModel.uiState.value.isRunning) {
+        val state = mainViewModel.uiState.value
+        if (state.isRunning || state.isPsiphonConnecting) {
             LauncherManager.stopService(this)
         } else {
+            // This button is for the own server. A blocked session is tried again as it is.
+            if (!state.isBlocked) mainViewModel.setPsiphonEnabled(false)
             requestServiceStart()
         }
+    }
+
+    private fun setPsiphon(enabled: Boolean) {
+        if (enabled) {
+            mainViewModel.markRestarting()
+            mainViewModel.setPsiphonEnabled(true)
+            LauncherManager.restartServiceOrStart(this, ::requestServiceStart)
+        } else {
+            LauncherManager.stopService(this)
+            mainViewModel.setPsiphonEnabled(false)
+        }
+    }
+
+    private fun restartPsiphon() {
+        if (!mainViewModel.uiState.value.isPsiphonActive) return
+        mainViewModel.markRestarting()
+        LauncherManager.restartService(this)
+    }
+
+    /** Choosing one of the own servers ends a session that uses only Psiphon. Returns whether there was one. */
+    private fun leavePsiphonAlone(): Boolean {
+        val state = mainViewModel.uiState.value
+        if (!state.isPsiphonActive || state.psiphon.withServer) return false
+        mainViewModel.markRestarting()
+        mainViewModel.setPsiphonEnabled(false)
+        return true
     }
 
     private fun openVpnSettings() {
@@ -223,7 +265,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     }
 
     private fun startV2Ray() {
-        if (mainViewModel.uiState.value.selectedGuid.isNullOrEmpty()) {
+        if (mainViewModel.uiState.value.selectedGuid.isNullOrEmpty() && !PsiphonManager.isAlone()) {
             toast(R.string.title_file_chooser)
             return
         }
@@ -297,16 +339,17 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     private fun setSelectServer(guid: String) {
         val state = mainViewModel.uiState.value
-        if (state.twoStage.enabled && guid == state.twoStage.firstGuid) {
+        val usesTwoStage = state.twoStage.enabled && !state.isPsiphonChained
+        if (usesTwoStage && guid == state.twoStage.firstGuid) {
             toast(R.string.gb_chain_same_server)
             return
         }
         val profile = mainViewModel.allServers.value.firstOrNull { it.guid == guid }?.profile
-        if (state.twoStage.enabled && profile?.configType?.isComplexType() == true) {
+        if (usesTwoStage && profile?.configType?.isComplexType() == true) {
             toast(R.string.gb_chain_unsupported)
             return
         }
-        if (guid != state.selectedGuid) {
+        if (leavePsiphonAlone() || guid != state.selectedGuid) {
             mainViewModel.updateSelectedGuid(guid)
             LauncherManager.restartService(this)
         }
