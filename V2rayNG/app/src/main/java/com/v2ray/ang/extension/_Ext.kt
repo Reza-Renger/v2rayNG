@@ -39,9 +39,14 @@ fun Long.toTrafficString(): String {
 /**
  * [URI] leaves host, port and user info empty when a host name is not strictly valid, such as
  * my_server.com or a name in another script. The raw authority still has all of them.
+ * A port that is not a number is a broken link and not a special name, so that one stays empty.
  */
 private val URI.rawHostAndPort: String
-    get() = rawAuthority.orEmpty().substringAfterLast('@')
+    get() {
+        val text = rawAuthority.orEmpty().substringAfterLast('@')
+        val port = text.substringAfterLast(':', "")
+        return if (port.isEmpty() || port.toIntOrNull() != null) text else ""
+    }
 
 val URI.idnHost: String
     get() = (host ?: rawHostAndPort.substringBeforeLast(':')).replace("[", "").replace("]", "")

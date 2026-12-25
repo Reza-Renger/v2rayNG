@@ -53,6 +53,8 @@ class GorbeNgTest {
         assertEquals("my_host.example", underscore.server)
         assertEquals("8443", underscore.serverPort)
         assertEquals("a#b", underscore.remarks)
+
+        assertNull(vless("my_host.example:invalid?type=tcp#broken"))
     }
 
     @Test
