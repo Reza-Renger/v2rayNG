@@ -207,6 +207,11 @@ def step(name, action):
 
 
 def open_app():
+    # A slow emulator shows "Pixel Launcher isn't responding" on top of the app.
+    shell("settings put global hide_error_dialogs 1; am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS")
+    waiting = find("Wait")
+    if waiting is not None:
+        press(waiting)
     shell(f"monkey -p {APP} -c android.intent.category.LAUNCHER 1")
     time.sleep(4)
 
@@ -291,8 +296,15 @@ def psiphon_alone():
 
 def psiphon_before_server():
     """The test server has a private address, which Psiphon cannot reach. It must not be reached without Psiphon."""
+    # First the other way round: Psiphon is reached through the test server, which can reach the internet.
+    before = len(seen[FIRST])
     flip("Psiphon")
     wait("Connected", 110)
+    wait("Connected: Germany-First \u2192 Psiphon")
+    if len(seen[FIRST]) == before:
+        raise AssertionError("Psiphon did not go through the selected server")
+    wait_for_address(lambda _: True, "no page came through the server and Psiphon")
+    screenshot("home-server-psiphon")
     flip("Route my server through Psiphon")
     wait("Connected: Psiphon \u2192 Germany-First", 110)
     before = len(seen[FIRST])
@@ -301,7 +313,7 @@ def psiphon_before_server():
     if len(seen[FIRST]) != before:
         raise AssertionError("the server was reached without Psiphon")
     flip("Route my server through Psiphon")
-    wait("Connected via Psiphon", 110)
+    wait("Connected: Germany-First \u2192 Psiphon", 110)
     flip("Psiphon")
     psiphon_stops()
 

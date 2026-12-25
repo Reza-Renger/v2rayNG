@@ -75,6 +75,7 @@ object CoreConfigContextBuilder {
             routingRegion = routingRegion,
             resolvedOutbounds = resolvedOutbounds + fallbackResolvedOutbounds,
             routingDomainRules = routingDomainRules,
+            psiphonCarrier = if (psiphonAlone) PsiphonManager.carrier() else null,
             tcpOnly = usesPsiphon && (psiphonAlone || !PsiphonManager.carriesUdp(config)),
         )
     }

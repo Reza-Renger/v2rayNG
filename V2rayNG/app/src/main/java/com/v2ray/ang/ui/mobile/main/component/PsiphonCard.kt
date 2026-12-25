@@ -59,8 +59,12 @@ internal fun PsiphonCard(
     val error = uiState.psiphonError
     val status = when {
         isActive && uiState.isRunning ->
-            if (uiState.psiphon.withServer && selected != null) stringResource(R.string.gb_psiphon_connected_server, selected.displayName)
-            else stringResource(R.string.gb_psiphon_connected)
+            when {
+                selected == null -> stringResource(R.string.gb_psiphon_connected)
+                uiState.isPsiphonChained -> stringResource(R.string.gb_psiphon_connected_server, selected.displayName)
+                uiState.isPsiphonCarried -> stringResource(R.string.gb_psiphon_connected_via, selected.displayName)
+                else -> stringResource(R.string.gb_psiphon_connected)
+            }
 
         isActive && uiState.isStarting -> stringResource(R.string.gb_psiphon_connecting)
         isActive -> stringResource(R.string.gb_blocked_title)
@@ -102,30 +106,46 @@ internal fun PsiphonCard(
                 AppDivider(Modifier.padding(horizontal = 16.dp))
                 RegionRow(uiState.psiphon.region, onPickRegion)
                 if (selected != null) {
-                    AppDivider(Modifier.padding(horizontal = 16.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.gb_psiphon_server), style = MaterialTheme.typography.bodyLarge)
-                            Text(
-                                text = stringResource(R.string.gb_psiphon_server_text),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = colors.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = uiState.psiphon.withServer,
-                            onCheckedChange = { onAction(MainAction.SetPsiphonServer(it)) }
+                    if (uiState.psiphon.canUseServer && !uiState.psiphon.withServer) {
+                        AppDivider(Modifier.padding(horizontal = 16.dp))
+                        OptionRow(
+                            title = stringResource(R.string.gb_psiphon_via),
+                            text = stringResource(R.string.gb_psiphon_via_text),
+                            isChecked = uiState.psiphon.viaServer,
+                            onChange = { onAction(MainAction.SetPsiphonCarrier(it)) }
                         )
                     }
+                    AppDivider(Modifier.padding(horizontal = 16.dp))
+                    OptionRow(
+                        title = stringResource(R.string.gb_psiphon_server),
+                        text = stringResource(R.string.gb_psiphon_server_text),
+                        isChecked = uiState.psiphon.withServer,
+                        onChange = { onAction(MainAction.SetPsiphonServer(it)) }
+                    )
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun OptionRow(title: String, text: String, isChecked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(checked = isChecked, onCheckedChange = onChange)
     }
 }
 

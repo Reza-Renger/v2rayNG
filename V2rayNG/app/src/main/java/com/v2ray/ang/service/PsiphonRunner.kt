@@ -16,12 +16,14 @@ import kotlin.concurrent.thread
  *
  * Callbacks come from the thread of this session and stop as soon as [stop] was called.
  *
+ * @param upstreamPort Local SOCKS port that leads to the server of the user; 0 for a direct connection.
  * @param previous The session before this one. Both use the same data folder, so it has to end first.
  */
 class PsiphonRunner(
     private val context: Context,
     private val port: Int,
     private val region: String,
+    private val upstreamPort: Int,
     private var previous: PsiphonRunner?,
     private val onConnected: (PsiphonRunner, Boolean) -> Unit,
     private val onFailed: (PsiphonRunner, Int) -> Unit,
@@ -66,7 +68,7 @@ class PsiphonRunner(
         }
         val folder = File(context.filesDir, "psiphon").apply { mkdirs() }
         val config = File(folder, "config.json")
-        config.writeText(PsiphonManager.createConfig(region, port, folder.absolutePath))
+        config.writeText(PsiphonManager.createConfig(region, port, folder.absolutePath, upstreamPort))
 
         while (!isStopped) {
             val wasConnected = runOnce(listOf(program.absolutePath, "-config", config.absolutePath), folder)

@@ -108,7 +108,7 @@ internal fun HomeTab(
     val first = remember(servers, uiState.twoStage) { servers.firstOrNull { it.guid == uiState.twoStage.firstGuid } }
     var picker by rememberSaveable { mutableStateOf<PickerTarget?>(null) }
     var isPickingRegion by rememberSaveable { mutableStateOf(false) }
-    val isTwoStage = uiState.twoStage.enabled && !uiState.isPsiphonChained
+    val isTwoStage = uiState.twoStage.enabled && !uiState.isPsiphonChained && !uiState.isPsiphonCarried
     var sameAddressPick by remember { mutableStateOf<MainAction?>(null) }
 
     Column(
@@ -480,7 +480,8 @@ private fun ServerCard(
 ) {
     val twoStage = uiState.twoStage
     val isPsiphonChained = uiState.isPsiphonChained
-    val isTwoStage = twoStage.enabled && !isPsiphonChained
+    val isPsiphonCarried = uiState.isPsiphonCarried
+    val isTwoStage = twoStage.enabled && !isPsiphonChained && !isPsiphonCarried
     AppCard(modifier) {
         if (isPsiphonChained) {
             StageRow(
@@ -502,13 +503,29 @@ private fun ServerCard(
             AppDivider(Modifier.padding(horizontal = 16.dp))
         }
         StageRow(
-            label = stringResource(if (isTwoStage || isPsiphonChained) R.string.gb_stage_second else R.string.gb_server),
+            label = stringResource(
+                when {
+                    isPsiphonCarried -> R.string.gb_stage_first
+                    isTwoStage || isPsiphonChained -> R.string.gb_stage_second
+                    else -> R.string.gb_server
+                }
+            ),
             row = selected,
             fallbackName = "",
             onClick = { onPick(if (isTwoStage) PickerTarget.SecondStage else PickerTarget.Server) }
         )
-        // Psiphon is the first stage already.
-        if (isPsiphonChained) return@AppCard
+        if (isPsiphonCarried) {
+            AppDivider(Modifier.padding(horizontal = 16.dp))
+            StageRow(
+                label = stringResource(R.string.gb_stage_second),
+                row = null,
+                fallbackName = stringResource(R.string.gb_psiphon),
+                countryCode = uiState.psiphon.region,
+                onClick = onPickRegion
+            )
+        }
+        // Psiphon is one of the two stages already.
+        if (isPsiphonChained || isPsiphonCarried) return@AppCard
         AppDivider(Modifier.padding(horizontal = 16.dp))
         Row(
             modifier = Modifier

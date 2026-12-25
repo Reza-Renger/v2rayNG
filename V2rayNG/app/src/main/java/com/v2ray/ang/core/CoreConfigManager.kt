@@ -28,6 +28,7 @@ import com.v2ray.ang.util.PackageUidResolver
 import com.v2ray.ang.util.Utils
 
 object CoreConfigManager {
+    private const val TAG_PSIPHON_CARRIER = "psiphon-carrier"
     private var initConfigCache: String? = null
     private var initConfigCacheWithTun: String? = null
 
@@ -209,6 +210,11 @@ object CoreConfigManager {
         configureLocalDns(configContext, v2rayConfig)
         configureRootModeDns(v2rayConfig)
         if (configContext.tcpOnly) configureTcpOnly(v2rayConfig, if (needTun()) "tun" else "socks")
+        configContext.psiphonCarrier?.let { carrier ->
+            val outbound = convertProfile2Outbound(carrier)
+                ?: throw TwoStageManager.TwoStageException(TwoStageManager.Problem.Unsupported)
+            configurePsiphonCarrier(v2rayConfig, outbound, PsiphonManager.carrierPort)
+        }
 
         // (added by getDns / getCustomLocalDns) to use the balancer, then add
         // the catch-all balancer rule.
@@ -736,6 +742,31 @@ object CoreConfigManager {
         }
         rules.add(V2rayConfig.RoutingBean.RulesBean(network = "udp", outboundTag = AppConfig.TAG_BLOCKED))
         v2rayConfig.routing.rules = rules
+    }
+
+    /**
+     * A local port that always leads to the server of the user. Psiphon connects to its servers through it.
+     * The rule comes first, so no other rule sends Psiphon directly or back into itself.
+     */
+    internal fun configurePsiphonCarrier(v2rayConfig: V2rayConfig, outbound: V2rayConfig.OutboundBean, port: Int) {
+        // Named like a hop of a chain, so its traffic is not counted a second time.
+        outbound.tag = "${AppConfig.TAG_PROXY}-${AppConfig.TAG_PROXY}-1"
+        v2rayConfig.outbounds.add(outbound)
+        v2rayConfig.inbounds.add(
+            V2rayConfig.InboundBean(
+                tag = TAG_PSIPHON_CARRIER,
+                port = port,
+                protocol = "socks",
+                listen = AppConfig.LOOPBACK,
+                settings = V2rayConfig.InboundBean.InSettingsBean(auth = "noauth", udp = false),
+            )
+        )
+        v2rayConfig.routing.rules.add(
+            0, V2rayConfig.RoutingBean.RulesBean(
+                inboundTag = arrayListOf(TAG_PSIPHON_CARRIER),
+                outboundTag = outbound.tag,
+            )
+        )
     }
 
     /** Sends the DNS queries of the apps to the DNS module of the core. */

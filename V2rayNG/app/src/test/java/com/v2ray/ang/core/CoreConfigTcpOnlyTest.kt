@@ -33,6 +33,22 @@ class CoreConfigTcpOnlyTest {
     }
 
     @Test
+    fun `Psiphon always reaches its servers through the own server`() {
+        val config = config(RulesBean(outboundTag = AppConfig.TAG_DIRECT, domain = listOf("domain:ir")))
+        CoreConfigManager.configureTcpOnly(config, "socks")
+        CoreConfigManager.configurePsiphonCarrier(config, V2rayConfig.OutboundBean(protocol = "vless"), 4321)
+
+        val inbound = config.inbounds.last()
+        assertEquals(4321, inbound.port)
+        assertEquals(AppConfig.LOOPBACK, inbound.listen)
+        val rule = config.routing.rules.first()
+        assertEquals(listOf(inbound.tag), rule.inboundTag)
+        assertEquals("vless", config.outbounds.single { it.tag == rule.outboundTag }.protocol)
+        // Everything else still goes to Psiphon.
+        assertEquals(AppConfig.TAG_PROXY, config.outbounds.first().tag)
+    }
+
+    @Test
     fun `only UDP that would go to the proxy is refused`() {
         val direct = RulesBean(outboundTag = AppConfig.TAG_DIRECT, domain = listOf("domain:ir"))
         val rest = RulesBean(outboundTag = AppConfig.TAG_PROXY, port = "0-65535")

@@ -55,5 +55,9 @@ class PsiphonManagerTest {
         assertEquals("DE", config.get("EgressRegion").asString)
         assertEquals(1234, config.get("LocalSocksProxyPort").asInt)
         assertEquals("/data/psiphon", config.get("DataRootDirectory").asString)
+        assertFalse(config.has("UpstreamProxyURL"))
+
+        val carried = JsonUtil.parseString(PsiphonManager.createConfig("DE", 1234, "/data/psiphon", 4321))!!
+        assertEquals("socks5://127.0.0.1:4321", carried.get("UpstreamProxyURL").asString)
     }
 }

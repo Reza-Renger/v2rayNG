@@ -179,6 +179,11 @@ open class MainActivity : HelperBaseComponentActivity() {
                 restartPsiphon()
             }
 
+            is MainAction.SetPsiphonCarrier -> {
+                mainViewModel.setPsiphonCarrier(action.enabled)
+                restartPsiphon()
+            }
+
             is MainAction.SetPsiphonRegion -> {
                 mainViewModel.setPsiphonRegion(action.region)
                 restartPsiphon()
@@ -234,7 +239,7 @@ open class MainActivity : HelperBaseComponentActivity() {
     /** Choosing one of the own servers ends a session that uses only Psiphon. Returns whether there was one. */
     private fun leavePsiphonAlone(): Boolean {
         val state = mainViewModel.uiState.value
-        if (!state.isPsiphonActive || state.psiphon.withServer) return false
+        if (!state.isPsiphonActive || state.psiphon.withServer || state.isPsiphonCarried) return false
         mainViewModel.markRestarting()
         mainViewModel.setPsiphonEnabled(false)
         return true
@@ -339,7 +344,7 @@ open class MainActivity : HelperBaseComponentActivity() {
 
     private fun setSelectServer(guid: String) {
         val state = mainViewModel.uiState.value
-        val usesTwoStage = state.twoStage.enabled && !state.isPsiphonChained
+        val usesTwoStage = state.twoStage.enabled && !state.isPsiphonChained && !state.isPsiphonCarried
         if (usesTwoStage && guid == state.twoStage.firstGuid) {
             toast(R.string.gb_chain_same_server)
             return

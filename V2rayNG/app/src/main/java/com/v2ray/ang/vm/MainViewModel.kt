@@ -486,6 +486,7 @@ class MainViewModel(
             MainAction.DisableTwoStage,
             is MainAction.SetPsiphon,
             is MainAction.SetPsiphonServer,
+            is MainAction.SetPsiphonCarrier,
             is MainAction.SetPsiphonRegion,
             is MainAction.EditServer -> {
                 // Handled by Activity via its onAction lambda
@@ -647,6 +648,7 @@ class MainViewModel(
                         groups = groups,
                         selectedGroupId = selectedGroup,
                         selectedGuid = getSelectServer(),
+                        psiphon = PsiphonManager.state(),
                     )
                 }
                 groups.forEach { mutableServerGroupState(it.id) }
@@ -732,6 +734,11 @@ class MainViewModel(
 
     fun setPsiphonServer(enabled: Boolean) {
         PsiphonManager.setWithServer(enabled)
+        _uiState.update { it.copy(psiphon = PsiphonManager.state()) }
+    }
+
+    fun setPsiphonCarrier(enabled: Boolean) {
+        PsiphonManager.setViaServer(enabled)
         _uiState.update { it.copy(psiphon = PsiphonManager.state()) }
     }
 
@@ -1036,11 +1043,11 @@ class MainViewModel(
 
     fun updateSelectedGuid(guid: String) {
         setSelectServer(guid)
-        _uiState.update { it.copy(selectedGuid = guid) }
+        _uiState.update { it.copy(selectedGuid = guid, psiphon = PsiphonManager.state()) }
     }
 
     fun refreshSelectedGuid() {
-        _uiState.update { it.copy(selectedGuid = getSelectServer()) }
+        _uiState.update { it.copy(selectedGuid = getSelectServer(), psiphon = PsiphonManager.state()) }
     }
 
     fun removeServerAndRefresh(guid: String) {

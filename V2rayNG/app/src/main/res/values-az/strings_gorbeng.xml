@@ -113,4 +113,8 @@
     <string name="gb_psiphon_udp">Bu server UDP ilə işləyir, Psiphon isə UDP-ni ötürə bilmir. VLESS, VMess, Trojan və ya Shadowsocks serveri seçin.</string>
     <string name="gb_psiphon_stopped">Psiphon gözlənilmədən dayandı. Yenidən cəhd edin.</string>
     <string name="gb_psiphon_missing">Tətbiqin bu versiyasında telefonunuzun prosessoru üçün Psiphon yoxdur.</string>
+    <string name="gb_psiphon_via">Psiphon-a serverim üzərindən qoşul</string>
+    <string name="gb_psiphon_via_text">Şəbəkəniz Psiphon-u bloklayanda kömək edir. Saytlar Psiphon ünvanını görür.</string>
+    <string name="gb_psiphon_connected_via">Qoşulub: %1$s → Psiphon</string>
+    <string name="gb_psiphon_blocked">Psiphon %1$d saniyə ərzində qoşulmadı. Yəqin ki, şəbəkəniz onu bloklayır. Öz serverinizi seçsəniz, Psiphon onun üzərindən keçə bilər.</string>
 </resources>

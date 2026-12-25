@@ -185,12 +185,17 @@ object CoreServiceManager {
         val usesPsiphon = PsiphonManager.isEnabled()
         // A new port every time, because the old program may still hold the last one.
         if (usesPsiphon) PsiphonManager.port = Utils.findRandomFreePort()
+        val carrier = PsiphonManager.carrier()
+        PsiphonManager.carrierPort = 0
+        while (carrier != null && PsiphonManager.carrierPort in setOf(0, PsiphonManager.port)) {
+            PsiphonManager.carrierPort = Utils.findRandomFreePort()
+        }
         val psiphonName = service.getString(R.string.gb_psiphon)
         val guid: String
         val config: ProfileItem
         if (PsiphonManager.isAlone()) {
             guid = PsiphonManager.SERVER_GUID
-            config = PsiphonManager.createServer(psiphonName)
+            config = PsiphonManager.createServer(if (carrier == null) psiphonName else "${carrier.profile.remarks} → $psiphonName")
         } else {
             guid = MmkvManager.getSelectServer() ?: error("No server selected")
             config = MmkvManager.decodeServerConfig(guid) ?: error("Failed to decode server config")
@@ -273,6 +278,7 @@ object CoreServiceManager {
             context = service,
             port = PsiphonManager.port,
             region = PsiphonManager.region(),
+            upstreamPort = PsiphonManager.carrierPort,
             previous = lastPsiphon,
             onConnected = { source, isConnected ->
                 if (source === psiphon) {
@@ -299,7 +305,10 @@ object CoreServiceManager {
             psiphonTimeoutJob = CoroutineScope(Dispatchers.IO).launch {
                 delay(PsiphonManager.CONNECT_TIMEOUT_SECONDS * 1000L)
                 if (!runner.isConnected) {
-                    val message = service.getString(R.string.gb_psiphon_timeout, PsiphonManager.CONNECT_TIMEOUT_SECONDS)
+                    val message = service.getString(
+                        if (PsiphonManager.carrierPort == 0) R.string.gb_psiphon_blocked else R.string.gb_psiphon_timeout,
+                        PsiphonManager.CONNECT_TIMEOUT_SECONDS
+                    )
                     onPsiphonFailed(runner, service, message)
                 }
             }

@@ -113,4 +113,8 @@
     <string name="gb_psiphon_udp">این سرور با UDP کار می‌کند و سایفون UDP را رد نمی‌کند. یک سرور VLESS،‏ VMess،‏ Trojan یا Shadowsocks انتخاب کنید.</string>
     <string name="gb_psiphon_stopped">سایفون ناگهان متوقف شد. دوباره امتحان کنید.</string>
     <string name="gb_psiphon_missing">این نسخه برنامه برای پردازنده گوشی شما سایفون ندارد.</string>
+    <string name="gb_psiphon_via">رسیدن به سایفون از داخل سرور من</string>
+    <string name="gb_psiphon_via_text">وقتی اینترنت شما سایفون را می‌بندد کمک می‌کند. سایت‌ها آدرس سایفون را می‌بینند.</string>
+    <string name="gb_psiphon_connected_via">متصل: %1$s ← سایفون</string>
+    <string name="gb_psiphon_blocked">سایفون در %1$d ثانیه وصل نشد. احتمالاً اینترنت شما آن را بسته است. اگر سروری از خودتان انتخاب کنید، سایفون می‌تواند از داخل آن رد شود.</string>
 </resources>

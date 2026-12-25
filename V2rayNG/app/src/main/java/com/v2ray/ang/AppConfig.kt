@@ -62,6 +62,7 @@ object AppConfig {
     const val PREF_TWO_STAGE_LAST_SECOND = "pref_two_stage_last_second"
     const val PREF_PSIPHON_ENABLED = "pref_psiphon_enabled"
     const val PREF_PSIPHON_WITH_SERVER = "pref_psiphon_with_server"
+    const val PREF_PSIPHON_VIA_SERVER = "pref_psiphon_via_server"
     const val PREF_PSIPHON_REGION = "pref_psiphon_region"
     const val PREF_IPV6_ENABLED = "pref_ipv6_enabled"
     const val PREF_PREFER_IPV6 = "pref_prefer_ipv6"

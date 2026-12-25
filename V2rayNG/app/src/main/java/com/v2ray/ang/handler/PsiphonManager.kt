@@ -40,14 +40,27 @@ object PsiphonManager {
     data class State(
         val enabled: Boolean = false,
         val withServer: Boolean = false,
+        /** The choice to reach Psiphon through the selected server. */
+        val viaServer: Boolean = true,
+        /** The selected server can carry Psiphon. */
+        val canUseServer: Boolean = false,
         val region: String = "",
-    )
+    ) {
+        /** Psiphon is reached through the selected server. */
+        val isCarried: Boolean get() = !withServer && viaServer && canUseServer
+    }
 
     /** The local SOCKS port of the running session; known only in the process of the service. */
     @Volatile
     var port = 0
 
+    /** The local SOCKS port of the core that leads to the selected server, for [carrier]. */
+    @Volatile
+    var carrierPort = 0
+
     fun state() = State(
+        viaServer = MmkvManager.decodeSettingsBool(AppConfig.PREF_PSIPHON_VIA_SERVER, true),
+        canUseServer = selectedCarrier() != null,
         enabled = isEnabled(),
         withServer = MmkvManager.decodeSettingsBool(AppConfig.PREF_PSIPHON_WITH_SERVER, false),
         region = region(),
@@ -61,6 +74,23 @@ object PsiphonManager {
 
     fun setWithServer(withServer: Boolean) {
         MmkvManager.encodeSettings(AppConfig.PREF_PSIPHON_WITH_SERVER, withServer)
+    }
+
+    fun setViaServer(viaServer: Boolean) {
+        MmkvManager.encodeSettings(AppConfig.PREF_PSIPHON_VIA_SERVER, viaServer)
+    }
+
+    /**
+     * The selected server when Psiphon has to be reached through it. Many networks block the servers of
+     * Psiphon, or let them connect and then carry nothing; the own server gets past that.
+     */
+    fun carrier(): ProfileEntry? =
+        if (isAlone() && MmkvManager.decodeSettingsBool(AppConfig.PREF_PSIPHON_VIA_SERVER, true)) selectedCarrier() else null
+
+    private fun selectedCarrier(): ProfileEntry? {
+        val guid = MmkvManager.getSelectServer()?.takeIf { it.isNotEmpty() } ?: return null
+        val server = MmkvManager.decodeServerConfig(guid) ?: return null
+        return if (server.configType.isComplexType()) null else ProfileEntry(guid, server)
     }
 
     fun region(): String = MmkvManager.decodeSettingsString(AppConfig.PREF_PSIPHON_REGION, "").orEmpty()
@@ -114,7 +144,8 @@ object PsiphonManager {
         else -> "tcp://$address"
     }
 
-    fun createConfig(region: String, port: Int, folder: String): String = JsonObject().apply {
+    /** @param upstreamPort Local SOCKS port through which Psiphon reaches its servers; 0 for a direct connection. */
+    fun createConfig(region: String, port: Int, folder: String, upstreamPort: Int = 0): String = JsonObject().apply {
         addProperty("PropagationChannelId", PUBLIC_ID)
         addProperty("SponsorId", PUBLIC_ID)
         addProperty("ClientVersion", "1")
@@ -128,6 +159,7 @@ object PsiphonManager {
         // Goes on trying; the app decides when to give up.
         addProperty("EstablishTunnelTimeoutSeconds", 0)
         addProperty("EmitDiagnosticNotices", false)
+        if (upstreamPort > 0) addProperty("UpstreamProxyURL", "socks5://${AppConfig.LOOPBACK}:$upstreamPort")
     }.toString()
 
     /** Psiphon reports its state as one JSON object per line. Returns the type and the data of a notice. */

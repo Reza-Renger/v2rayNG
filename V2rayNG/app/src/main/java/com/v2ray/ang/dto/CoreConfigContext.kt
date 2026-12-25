@@ -13,6 +13,8 @@ data class CoreConfigContext(
     val routingDomainRules: List<RoutingDomainRule> = emptyList(),
     /** The proxy cannot carry UDP: DNS has to use TCP, and other UDP is refused at once. */
     val tcpOnly: Boolean = false,
+    /** The server through which Psiphon reaches its own servers. */
+    val psiphonCarrier: ProfileEntry? = null,
 ) {
     data class ResolvedOutbound(
         val tag: String,

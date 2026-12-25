@@ -53,6 +53,9 @@ data class MainUiState(
 
     /** Psiphon is stage 1 and the selected server stage 2. */
     val isPsiphonChained: Boolean get() = isPsiphonActive && psiphon.withServer
+
+    /** The selected server is stage 1 and Psiphon stage 2. */
+    val isPsiphonCarried: Boolean get() = isPsiphonActive && psiphon.isCarried
 }
 
 data class TrafficSample(val up: Long, val down: Long)
@@ -105,6 +108,7 @@ sealed interface MainAction {
     data object DisableTwoStage : MainAction
     data class SetPsiphon(val enabled: Boolean) : MainAction
     data class SetPsiphonServer(val enabled: Boolean) : MainAction
+    data class SetPsiphonCarrier(val enabled: Boolean) : MainAction
     data class SetPsiphonRegion(val region: String) : MainAction
     data class RemoveServer(val guid: String) : MainAction
     data class EditServer(val guid: String, val profile: ProfileItem) : MainAction
