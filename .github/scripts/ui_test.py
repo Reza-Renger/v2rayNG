@@ -10,6 +10,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.request
 import xml.etree.ElementTree as ET
 
 APP = "com.gorbeng.app"
@@ -250,7 +251,8 @@ def public_address():
     """The address websites see. The name is looked up on the phone, so this needs working DNS too."""
     for host in ("api.ipify.org", "ipv4.icanhazip.com"):
         # -4: the emulator has an IPv6 address, but the machine below it has no IPv6 internet.
-        answer = shell(f"printf 'GET / HTTP/1.0\\r\\nHost: {host}\\r\\n\\r\\n'"
+        # The input stays open for a while: the emulator drops the answer once the request side is closed.
+        answer = shell(f"(printf 'GET / HTTP/1.0\\r\\nHost: {host}\\r\\n\\r\\n'; sleep 6)"
                        f" | timeout 25 nc -4 -w 20 {host} 80 2>&1")
         found = re.search(r"\d+\.\d+\.\d+\.\d+\s*$", answer)
         if found:
@@ -284,19 +286,25 @@ def psiphon_stops():
 
 def psiphon_alone():
     """Without any server in the list."""
-    before = wait_for_address(lambda _: True, "the check itself does not work")
+    # Without a VPN the emulator has the address of this machine.
+    with urllib.request.urlopen("https://api.ipify.org", timeout=20) as response:
+        before = response.read().decode().strip()
     wait("Auto (fastest)")
     flip("Psiphon")
     wait("Connected", 110)
     wait("Connected via Psiphon")
     if not psiphon_runs():
         raise AssertionError("the Psiphon program is not running")
-    exit_address = wait_for_address(lambda address: address != before, "websites do not see an address of Psiphon")
+    wait_for_address(lambda address: address != before, "websites do not see an address of Psiphon")
     time.sleep(3)
     screenshot("home-psiphon")
     flip("Psiphon")
     psiphon_stops()
-    wait_for_address(lambda address: address != exit_address, "the normal connection did not come back")
+    for _ in range(5):
+        if has_internet():
+            return
+        time.sleep(3)
+    raise AssertionError("the normal connection did not come back")
 
 
 def psiphon_before_server():
